@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- 미리보기 동안 검색에 안 나오게. 정식 오픈 때 지우기 -->
+<title>[운명노트] 결제 실패</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="page">
+  <div class="wrap">
+    <div class="card center">
+      <span class="big-icon">🙏</span>
+      <h1>결제가 완료되지 않았어요</h1>
+      <p class="sub" id="msg">결제를 취소하셨거나 문제가 생겼어요. 돈은 나가지 않았어요.</p>
+      <a class="btn btn-gold btn-block" href="index.html#plans">다시 신청하기</a>
+    </div>
+  </div>
+</main>
+<footer id="foot"></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const m = new URLSearchParams(location.search).get("message");
+if (m) document.getElementById("msg").textContent = m + " (돈은 나가지 않았어요.)";
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- 미리보기 동안 검색에 안 나오게. 정식 오픈 때 지우기 -->
+<title>[운명노트] 상담 신청</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://js.tosspayments.com/v2/standard"></script>
+</head>
+<body>
+<header class="top" id="top"></header>
+
+<main class="page">
+  <div class="wrap">
+    <h1>상담 신청서</h1>
+    <p class="sub" id="prodLine"></p>
+    <div class="progress"><span class="on" id="p1">① 신청서</span><span id="p2">② 결제</span><span>③ 완료</span></div>
+    <div class="test-banner" id="testBanner" hidden>지금은 <b>시험용 결제</b>예요. 결제해도 실제로 돈이 나가지 않아요.</div>
+
+    <!-- 1단계: 신청서 -->
+    <form class="card" id="applyForm" novalidate>
+      <div class="field">
+        <label for="product">상담 종류</label>
+        <select id="product"></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="name">이름</label>
+          <input id="name" maxlength="20" placeholder="홍길동" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="phone">휴대폰 번호</label>
+          <input id="phone" inputmode="numeric" maxlength="13" placeholder="01012345678" autocomplete="tel">
+        </div>
+      </div>
+      <div class="field">
+        <label>성별</label>
+        <div class="radio-row">
+          <label><input type="radio" name="gender" value="여성" checked><span>여성</span></label>
+          <label><input type="radio" name="gender" value="남성"><span>남성</span></label>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="birth">생년월일</label>
+          <input type="date" id="birth" min="1930-01-01" max="2026-12-31">
+        </div>
+        <div class="field">
+          <label>양력 / 음력</label>
+          <div class="radio-row">
+            <label><input type="radio" name="cal" value="양력" checked><span>양력</span></label>
+            <label><input type="radio" name="cal" value="음력"><span>음력</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="btime">태어난 시간</label>
+        <select id="btime">
+          <option value="모름">모름</option>
+          <option>자시 (밤 11시~새벽 1시)</option>
+          <option>축시 (새벽 1시~3시)</option>
+          <option>인시 (새벽 3시~5시)</option>
+          <option>묘시 (아침 5시~7시)</option>
+          <option>진시 (아침 7시~9시)</option>
+          <option>사시 (오전 9시~11시)</option>
+          <option>오시 (오전 11시~오후 1시)</option>
+          <option>미시 (오후 1시~3시)</option>
+          <option>신시 (오후 3시~5시)</option>
+          <option>유시 (오후 5시~7시)</option>
+          <option>술시 (저녁 7시~9시)</option>
+          <option>해시 (밤 9시~11시)</option>
+        </select>
+        <div class="hint">몰라도 괜찮아요. 아시면 더 자세히 볼 수 있어요.</div>
+      </div>
+      <fieldset id="partnerBox" hidden style="border:1.5px dashed var(--gold);border-radius:16px;padding:18px 18px 4px;margin:0 0 18px">
+        <legend style="font-weight:800;padding:0 8px;color:var(--night)">💞 상대방 정보</legend>
+        <div class="row2">
+          <div class="field">
+            <label for="pName">상대방 이름(또는 별명)</label>
+            <input id="pName" maxlength="20" placeholder="예) 김철수">
+          </div>
+          <div class="field">
+            <label>상대방 성별</label>
+            <div class="radio-row">
+              <label><input type="radio" name="pGender" value="여성"><span>여성</span></label>
+              <label><input type="radio" name="pGender" value="남성" checked><span>남성</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="pBirth">상대방 생년월일</label>
+            <input type="date" id="pBirth" min="1930-01-01" max="2026-12-31">
+          </div>
+          <div class="field">
+            <label>양력 / 음력</label>
+            <div class="radio-row">
+              <label><input type="radio" name="pCal" value="양력" checked><span>양력</span></label>
+              <label><input type="radio" name="pCal" value="음력"><span>음력</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="pTime">상대방 태어난 시간</label>
+          <select id="pTime"></select>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="concern">궁금한 점·고민</label>
+        <textarea id="concern" maxlength="1000" placeholder="예) 내년에 이직해도 괜찮을까요? 지금 회사에서 3년째 일하고 있어요."></textarea>
+      </div>
+      <label class="check"><input type="checkbox" id="agree"> <span>상담을 위해 이름·연락처·생년월일·태어난 시·고민 내용을 모으고 쓰는 데 동의해요. (<a href="privacy.html" target="_blank">개인정보처리방침</a>)</span></label>
+      <p class="error" id="formError"></p>
+      <button class="btn btn-gold btn-block" style="margin-top:22px" type="submit">다음: 결제하기</button>
+    </form>
+
+    <!-- 2단계: 결제 -->
+    <div id="payStep" hidden>
+      <div class="card">
+        <div class="order-sum"><span id="sumName"></span><b id="sumPrice"></b></div>
+        <div id="payment-method"></div>
+        <div id="agreement"></div>
+        <p class="error" id="payError"></p>
+        <button class="btn btn-gold btn-block" id="payBtn" style="margin-top:10px" disabled>결제하기</button>
+        <button class="btn btn-block" id="backBtn" style="margin-top:8px;background:none;color:var(--muted)">← 신청서 고치기</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer id="foot"></footer>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const C = window.OK_CONFIG;
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const isTest = C.tossClientKey.startsWith("test_");
+$("testBanner").hidden = !isTest;
+
+/* 상담 종류 */
+$("product").innerHTML = C.products.map((p) => `<option value="${p.id}">${p.name} · ${okWon(p.price)}</option>`).join("");
+if (okProduct(params.get("p"))) $("product").value = params.get("p");
+$("pTime").innerHTML = $("btime").innerHTML;
+const showProd = () => {
+  const p = okProduct($("product").value);
+  $("prodLine").textContent = `${p.name} · ${okWon(p.price)}`;
+  $("partnerBox").hidden = !p.partner;
+};
+$("product").addEventListener("change", showProd); showProd();
+
+/* 신청서 확인 */
+function readForm() {
+  return {
+    productId: $("product").value,
+    name: $("name").value.trim(),
+    phone: $("phone").value.replace(/[^0-9]/g, ""),
+    gender: document.querySelector("input[name=gender]:checked").value,
+    birth: $("birth").value,
+    calendar: document.querySelector("input[name=cal]:checked").value,
+    birthTime: $("btime").value,
+    concern: $("concern").value.trim(),
+    partner: okProduct($("product").value).partner ? {
+      name: $("pName").value.trim(),
+      gender: document.querySelector("input[name=pGender]:checked").value,
+      birth: $("pBirth").value,
+      calendar: document.querySelector("input[name=pCal]:checked").value,
+      birthTime: $("pTime").value
+    } : null
+  };
+}
+function check(f) {
+  if (!f.name) return "이름을 적어 주세요.";
+  if (!/^01[0-9]{8,9}$/.test(f.phone)) return "휴대폰 번호를 숫자로 정확히 적어 주세요. (예: 01012345678)";
+  if (!f.birth) return "생년월일을 골라 주세요.";
+  if (f.partner && !f.partner.name) return "상대방 이름(또는 별명)을 적어 주세요.";
+  if (f.partner && !f.partner.birth) return "상대방 생년월일을 골라 주세요.";
+  if (f.concern.length < 5) return "궁금한 점을 조금만 더 적어 주세요.";
+  if (!$("agree").checked) return "개인정보 수집·이용에 동의해 주세요.";
+  return "";
+}
+
+/* 결제 위젯 (토스페이먼츠) */
+let widgets = null, order = null;
+async function setupPayment(p) {
+  $("payBtn").disabled = true;
+  $("payError").classList.remove("show");
+  try {
+    if (!widgets) {
+      const toss = TossPayments(C.tossClientKey);
+      widgets = toss.widgets({ customerKey: TossPayments.ANONYMOUS });
+      await widgets.setAmount({ currency: "KRW", value: p.price });
+      await Promise.all([
+        widgets.renderPaymentMethods({ selector: "#payment-method", variantKey: "DEFAULT" }),
+        widgets.renderAgreement({ selector: "#agreement", variantKey: "AGREEMENT" })
+      ]);
+    } else {
+      await widgets.setAmount({ currency: "KRW", value: p.price });
+    }
+    $("payBtn").disabled = false;
+  } catch (err) {
+    $("payError").textContent = "결제창을 불러오지 못했어요: " + (err.message || err);
+    $("payError").classList.add("show");
+  }
+}
+
+$("applyForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = readForm();
+  const msg = check(f);
+  $("formError").textContent = msg;
+  $("formError").classList.toggle("show", !!msg);
+  if (msg) return;
+
+  const p = okProduct(f.productId);
+  order = {
+    ...f,
+    productName: p.name,
+    amount: p.price,
+    orderId: "OKSAJU-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+    createdAt: new Date().toISOString()
+  };
+  localStorage.setItem("oksaju_order_" + order.orderId, JSON.stringify(order));
+
+  $("sumName").textContent = p.name;
+  $("sumPrice").textContent = okWon(p.price);
+  $("applyForm").hidden = true;
+  $("payStep").hidden = false;
+  $("p1").classList.remove("on"); $("p2").classList.add("on");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  await setupPayment(p);
+});
+
+$("backBtn").addEventListener("click", () => {
+  $("payStep").hidden = true; $("applyForm").hidden = false;
+  $("p2").classList.remove("on"); $("p1").classList.add("on");
+});
+
+$("payBtn").addEventListener("click", async () => {
+  $("payError").classList.remove("show");
+  const base = location.href.replace(/order\.html.*$/, "");
+  try {
+    await widgets.requestPayment({
+      orderId: order.orderId,
+      orderName: `[${C.channelName}] ${order.productName}`,
+      customerName: order.name,
+      customerMobilePhone: order.phone,
+      successUrl: base + "success.html",
+      failUrl: base + "fail.html"
+    });
+  } catch (err) {
+    // 결제창을 닫은 경우 등
+    $("payError").textContent = err.message || "결제가 취소됐어요.";
+    $("payError").classList.add("show");
+  }
+});
+</script>
+</body>
+</html>
