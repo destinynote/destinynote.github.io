@@ -264,48 +264,105 @@ function playSparkle() {
 // ── 배경음: 밤하늘 같은 잔잔한 음악 (파일 없이 브라우저에서 만들어요) ──
 // 처음에는 꺼져 있고, 위쪽 '음악' 버튼을 누르면 켜져요.
 const BGM = (() => {
-  let master = null, delay = null, timer = null, chimeTimer = null, on = false, step = 0;
+  let master = null, verb = null, echo = null, droneNodes = [], timer = null, chimeTimer = null, on = false, step = 0;
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  // 화음 4개를 천천히 돌아가요 (Am9 → Fmaj7 → Cmaj7 → G6)
-  const CHORDS = [[45, 57, 60, 64, 71], [41, 53, 57, 60, 64], [48, 55, 59, 64, 67], [43, 55, 59, 62, 64]];
-  const CHIME = [76, 79, 81, 84, 86, 88, 91]; // 높은 종소리 음 (5음계)
-  const LEN = 8; // 화음 하나 8초
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  // D단조 분위기의 신비로운 화음 8개 (한 바퀴 약 1분 40초), 돌 때마다 조금씩 다르게 울려요
+  // Dm9 → B♭maj7(#11) → Gm9 → A7sus4 → Fmaj9 → E♭maj7(#11) → Cm9 → Dsus2
+  const CHORDS = [
+    [38, 50, 53, 57, 60, 64], [34, 46, 50, 53, 57, 64], [31, 50, 53, 57, 58, 62], [33, 50, 52, 55, 57, 62],
+    [29, 48, 52, 55, 57, 67], [27, 46, 50, 55, 57, 62], [36, 51, 55, 58, 62, 67], [38, 50, 52, 57, 62, 69],
+  ];
+  const BELL = [74, 76, 77, 79, 81, 84, 86, 88, 89, 93]; // 높은 종소리 (D 도리안)
+  const LEN = 12;  // 화음 하나 12초
+  const FADE = 5;  // 앞뒤 화음이 5초씩 겹쳐요
+  // 큰 성당 같은 긴 울림 (4.5초)
+  function makeVerb() {
+    const sec = 4.5, len = Math.floor(actx.sampleRate * sec);
+    const ir = actx.createBuffer(2, len, actx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    }
+    const c = actx.createConvolver(); c.buffer = ir; return c;
+  }
   function setup() {
     master = actx.createGain(); master.gain.value = 0.0001; master.connect(actx.destination);
-    // 메아리(울림) 효과
-    delay = actx.createDelay(2); delay.delayTime.value = 0.42;
-    const fb = actx.createGain(); fb.gain.value = 0.38;
-    const wet = actx.createGain(); wet.gain.value = 0.5;
-    delay.connect(fb).connect(delay); delay.connect(wet).connect(master);
+    verb = makeVerb();
+    const wet = actx.createGain(); wet.gain.value = 0.9; verb.connect(wet).connect(master);
+    echo = actx.createDelay(2); echo.delayTime.value = 0.62;
+    const fb = actx.createGain(); fb.gain.value = 0.42;
+    const ew = actx.createGain(); ew.gain.value = 0.35;
+    echo.connect(fb).connect(echo); echo.connect(ew).connect(master); ew.connect(verb);
+  }
+  // 깊고 낮게 깔리는 소리 (D와 A), 필터가 아주 천천히 열렸다 닫혀요
+  function droneOn() {
+    const t = actx.currentTime;
+    const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 320; lp.Q.value = 2;
+    const lfo = actx.createOscillator(); lfo.frequency.value = 0.04; // 25초에 한 번
+    const lfoAmt = actx.createGain(); lfoAmt.gain.value = 180; lfo.connect(lfoAmt).connect(lp.frequency);
+    const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 6);
+    lp.connect(g); g.connect(master); g.connect(verb);
+    const oscs = [[26, 0, "sine", 0.6], [38, -6, "sawtooth", 0.12], [38, 7, "sawtooth", 0.12], [45, 3, "triangle", 0.18]].map(([m, det, type, v]) => {
+      const o = actx.createOscillator(); o.type = type; o.frequency.value = hz(m); o.detune.value = det;
+      const vg = actx.createGain(); vg.gain.value = v; o.connect(vg).connect(lp); o.start(t); return o;
+    });
+    lfo.start(t);
+    droneNodes = [g, lfo, ...oscs];
+  }
+  function droneOff() {
+    if (!droneNodes.length) return;
+    const [g, ...rest] = droneNodes, t = actx.currentTime;
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2);
+    rest.forEach((o) => o.stop(t + 2.1)); droneNodes = [];
   }
   function pad() {
     const t = actx.currentTime + 0.05;
     const notes = CHORDS[step++ % CHORDS.length];
-    const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = 0.3;
+    const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.6;
+    lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1400, t + LEN * 0.6); // 천천히 밝아졌다가
+    lp.frequency.linearRampToValueAtTime(600, t + LEN + FADE);                                     // 다시 어두워져요
     const g = actx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.22, t + 3);          // 천천히 커지고
-    g.gain.setValueAtTime(0.22, t + LEN - 1);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + LEN + 3);  // 다음 화음과 겹치며 사라져요
-    lp.connect(g); g.connect(master); g.connect(delay);
-    notes.forEach((m, i) => [-4, 4].forEach((cents) => {
-      const o = actx.createOscillator(); o.type = i === 0 ? "sine" : "triangle";
-      o.frequency.value = hz(m); o.detune.value = cents;
-      const v = actx.createGain(); v.gain.value = (i === 0 ? 0.5 : 0.22) / notes.length;
-      o.connect(v).connect(lp); o.start(t); o.stop(t + LEN + 3.2);
+    g.gain.exponentialRampToValueAtTime(0.2, t + FADE);
+    g.gain.setValueAtTime(0.2, t + LEN);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + LEN + FADE);
+    lp.connect(g); g.connect(master); g.connect(verb);
+    notes.forEach((m, i) => [-7, 0, 7].forEach((cents) => {
+      const o = actx.createOscillator(); o.type = i === 0 ? "sine" : (cents === 0 ? "sine" : "triangle");
+      o.frequency.value = hz(m); o.detune.value = cents + (Math.random() * 4 - 2);
+      const v = actx.createGain(); v.gain.value = (i === 0 ? 0.45 : 0.16) / notes.length;
+      o.connect(v).connect(lp); o.start(t); o.stop(t + LEN + FADE + 0.2);
     }));
+    // 아주 높은 곳에서 반짝이는 소리 (화음 위에 살짝)
+    const top = notes[notes.length - 1] + 24;
+    const sh = actx.createOscillator(); sh.type = "sine"; sh.frequency.value = hz(top);
+    const trem = actx.createOscillator(); trem.frequency.value = 0.3 + Math.random() * 0.3;
+    const sg = actx.createGain(); sg.gain.value = 0;
+    const tg = actx.createGain(); tg.gain.value = 0.012; trem.connect(tg).connect(sg.gain);
+    sh.connect(sg); sg.connect(verb);
+    sh.start(t + 2); trem.start(t + 2); sh.stop(t + LEN + FADE); trem.stop(t + LEN + FADE);
   }
+  function bell(at, m, vol) {
+    const o = actx.createOscillator(); o.type = "sine"; o.frequency.value = hz(m);
+    const o2 = actx.createOscillator(); o2.type = "sine"; o2.frequency.value = hz(m) * 2.76; // 종 특유의 맑은 겹소리
+    const g = actx.createGain(), g2 = actx.createGain();
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 3.5);
+    g2.gain.setValueAtTime(0.0001, at); g2.gain.exponentialRampToValueAtTime(vol * 0.25, at + 0.005); g2.gain.exponentialRampToValueAtTime(0.0001, at + 1.2);
+    o.connect(g); o2.connect(g2); [g, g2].forEach((x) => { x.connect(master); x.connect(echo); x.connect(verb); });
+    o.start(at); o2.start(at); o.stop(at + 3.6); o2.stop(at + 1.3);
+  }
+  // 종소리: 가끔 한 음, 가끔 2~4음짜리 짧은 가락
   function chime() {
     if (!on) return;
     const t = actx.currentTime + 0.02;
-    const m = CHIME[Math.floor(Math.random() * CHIME.length)];
-    const o = actx.createOscillator(); o.type = "sine"; o.frequency.value = hz(m);
-    const g = actx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.05, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
-    o.connect(g); g.connect(master); g.connect(delay); o.start(t); o.stop(t + 2.5);
-    chimeTimer = setTimeout(chime, 2500 + Math.random() * 4500); // 2.5~7초마다 가끔
+    if (Math.random() < 0.45) {
+      let i = Math.floor(Math.random() * (BELL.length - 4));
+      const n = 2 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < n; k++) { bell(t + k * 0.55, BELL[i], 0.04); i += pick([1, 1, 2, -1]); i = Math.max(0, Math.min(BELL.length - 1, i)); }
+    } else bell(t, pick(BELL), 0.045);
+    chimeTimer = setTimeout(chime, 4000 + Math.random() * 7000); // 4~11초마다
   }
   function start() {
     unlockAudio(); if (!actx) return false;
@@ -313,13 +370,14 @@ const BGM = (() => {
     on = true;
     master.gain.cancelScheduledValues(actx.currentTime);
     master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
-    master.gain.exponentialRampToValueAtTime(0.5, actx.currentTime + 2.5); // 2.5초에 걸쳐 살살 켜져요
+    master.gain.exponentialRampToValueAtTime(0.55, actx.currentTime + 4); // 4초에 걸쳐 살살 켜져요
+    droneOn();
     pad(); timer = setInterval(pad, LEN * 1000);
-    chimeTimer = setTimeout(chime, 1800);
+    chimeTimer = setTimeout(chime, 3000);
     return true;
   }
   function stop() {
-    on = false; clearInterval(timer); clearTimeout(chimeTimer);
+    on = false; clearInterval(timer); clearTimeout(chimeTimer); droneOff();
     if (master) {
       master.gain.cancelScheduledValues(actx.currentTime);
       master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
