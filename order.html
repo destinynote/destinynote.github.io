@@ -54,25 +54,7 @@
           </div>
         </div>
       </div>
-      <div class="field">
-        <label for="btime">태어난 시간</label>
-        <select id="btime">
-          <option value="모름">모름</option>
-          <option>자시 (밤 11시~새벽 1시)</option>
-          <option>축시 (새벽 1시~3시)</option>
-          <option>인시 (새벽 3시~5시)</option>
-          <option>묘시 (아침 5시~7시)</option>
-          <option>진시 (아침 7시~9시)</option>
-          <option>사시 (오전 9시~11시)</option>
-          <option>오시 (오전 11시~오후 1시)</option>
-          <option>미시 (오후 1시~3시)</option>
-          <option>신시 (오후 3시~5시)</option>
-          <option>유시 (오후 5시~7시)</option>
-          <option>술시 (저녁 7시~9시)</option>
-          <option>해시 (밤 9시~11시)</option>
-        </select>
-        <div class="hint">몰라도 괜찮아요. 아시면 더 자세히 볼 수 있어요.</div>
-      </div>
+      <div id="timeBox"></div>
       <fieldset id="partnerBox" hidden style="border:1.5px dashed var(--gold);border-radius:16px;padding:18px 18px 4px;margin:0 0 18px">
         <legend style="font-weight:800;padding:0 8px;color:var(--night)">💞 상대방 정보</legend>
         <div class="row2">
@@ -101,10 +83,7 @@
             </div>
           </div>
         </div>
-        <div class="field">
-          <label for="pTime">상대방 태어난 시간</label>
-          <select id="pTime"></select>
-        </div>
+        <div id="pTimeBox"></div>
       </fieldset>
       <div class="field">
         <label for="concern">궁금한 점·고민</label>
@@ -143,7 +122,50 @@ $("testBanner").hidden = !isTest;
 /* 상담 종류 */
 $("product").innerHTML = C.products.map((p) => `<option value="${p.id}">${p.name} · ${okWon(p.price)}</option>`).join("");
 if (okProduct(params.get("p"))) $("product").value = params.get("p");
-$("pTime").innerHTML = $("btime").innerHTML;
+/* 태어난 시간·태어난 곳 칸 (본인·상대방 같은 모양) */
+const SIJIN = ["자시 (밤 11시~새벽 1시)", "축시 (새벽 1시~3시)", "인시 (새벽 3시~5시)", "묘시 (아침 5시~7시)", "진시 (아침 7시~9시)", "사시 (오전 9시~11시)",
+  "오시 (오전 11시~오후 1시)", "미시 (오후 1시~3시)", "신시 (오후 3시~5시)", "유시 (오후 5시~7시)", "술시 (저녁 7시~9시)", "해시 (밤 9시~11시)"];
+const PLACES = ["서울", "인천", "경기", "강원 영서 (춘천·원주 등)", "강원 영동 (강릉·속초 등)", "대전·세종·충남", "충북", "전북", "광주·전남",
+  "대구·경북", "울산", "부산", "경남", "제주", "해외", "모름"];
+function timeBlock(p, who) {
+  return `
+  <div class="field">
+    <label>${who}태어난 시간</label>
+    <div class="radio-row">
+      <label><input type="radio" name="${p}Tmode" value="exact" checked><span>정확히 알아요</span></label>
+      <label><input type="radio" name="${p}Tmode" value="approx"><span>대략 알아요</span></label>
+      <label><input type="radio" name="${p}Tmode" value="none"><span>몰라요</span></label>
+    </div>
+    <input type="time" id="${p}Clock" style="margin-top:8px">
+    <select id="${p}Sijin" style="margin-top:8px" hidden>${SIJIN.map((s) => `<option>${s}</option>`).join("")}</select>
+    <div class="hint" id="${p}THint"></div>
+  </div>
+  <div class="field">
+    <label for="${p}Place">${who}태어난 곳</label>
+    <select id="${p}Place">${PLACES.map((s) => `<option>${s}</option>`).join("")}</select>
+    <div class="hint">태어난 곳에 따라 해 뜨는 시각이 달라서, 시간을 더 정확히 맞출 수 있어요.</div>
+  </div>`;
+}
+$("timeBox").innerHTML = timeBlock("b", "");
+$("pTimeBox").innerHTML = timeBlock("pb", "상대방 ");
+function syncTime(p) {
+  const mode = document.querySelector(`input[name=${p}Tmode]:checked`).value;
+  $(p + "Clock").hidden = mode !== "exact";
+  $(p + "Sijin").hidden = mode !== "approx";
+  $(p + "THint").textContent = mode === "exact" ? "예: 오후 2시 5분. 출생증명서나 부모님 기억 기준 시각이면 돼요. 분까지 알면 가장 정확해요."
+    : mode === "approx" ? "시각이 정확하지 않으면 대략의 시간대를 골라 주세요."
+    : "몰라도 괜찮아요. 시간 없이도 풀이할 수 있어요.";
+}
+["b", "pb"].forEach((p) => {
+  document.querySelectorAll(`input[name=${p}Tmode]`).forEach((el) => el.addEventListener("change", () => syncTime(p)));
+  syncTime(p);
+});
+function readTime(p) {
+  const mode = document.querySelector(`input[name=${p}Tmode]:checked`).value;
+  if (mode === "exact") return $(p + "Clock").value ? `${$(p + "Clock").value} (정확)` : "";
+  if (mode === "approx") return `${$(p + "Sijin").value} (대략)`;
+  return "모름";
+}
 const showProd = () => {
   const p = okProduct($("product").value);
   $("prodLine").textContent = `${p.name} · ${okWon(p.price)}`;
@@ -160,14 +182,16 @@ function readForm() {
     gender: document.querySelector("input[name=gender]:checked").value,
     birth: $("birth").value,
     calendar: document.querySelector("input[name=cal]:checked").value,
-    birthTime: $("btime").value,
+    birthTime: readTime("b"),
+    birthPlace: $("bPlace").value,
     concern: $("concern").value.trim(),
     partner: okProduct($("product").value).partner ? {
       name: $("pName").value.trim(),
       gender: document.querySelector("input[name=pGender]:checked").value,
       birth: $("pBirth").value,
       calendar: document.querySelector("input[name=pCal]:checked").value,
-      birthTime: $("pTime").value
+      birthTime: readTime("pb"),
+      birthPlace: $("pbPlace").value
     } : null
   };
 }
@@ -175,6 +199,8 @@ function check(f) {
   if (!f.name) return "이름을 적어 주세요.";
   if (!/^01[0-9]{8,9}$/.test(f.phone)) return "휴대폰 번호를 숫자로 정확히 적어 주세요. (예: 01012345678)";
   if (!f.birth) return "생년월일을 골라 주세요.";
+  if (!f.birthTime) return "태어난 시각을 넣어 주세요. 모르시면 '몰라요'를 골라 주세요.";
+  if (f.partner && !f.partner.birthTime) return "상대방 태어난 시각을 넣어 주세요. 모르시면 '몰라요'를 골라 주세요.";
   if (f.partner && !f.partner.name) return "상대방 이름(또는 별명)을 적어 주세요.";
   if (f.partner && !f.partner.birth) return "상대방 생년월일을 골라 주세요.";
   if (f.concern.length < 5) return "궁금한 점을 조금만 더 적어 주세요.";

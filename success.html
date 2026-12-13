@@ -83,10 +83,12 @@ function showDone() {
     ["주문번호", saved.orderId], ["상담", saved.productName], ["결제 금액", okWon(saved.amount)], ["결제 수단", saved.method || "-"],
     ["이름", saved.name], ["성별", saved.gender], ["생년월일", `${saved.birth} (${saved.calendar})`],
     ["태어난 시", saved.birthTime],
+    ...(saved.birthPlace ? [["태어난 곳", saved.birthPlace]] : []),
     ...(saved.partner ? [
       ["상대방", `${saved.partner.name} (${saved.partner.gender})`],
       ["상대 생년월일", `${saved.partner.birth} (${saved.partner.calendar})`],
-      ["상대 태어난 시", saved.partner.birthTime]
+      ["상대 태어난 시", saved.partner.birthTime],
+      ...(saved.partner.birthPlace ? [["상대 태어난 곳", saved.partner.birthPlace]] : [])
     ] : []),
     ["고민", saved.concern]
   ];
