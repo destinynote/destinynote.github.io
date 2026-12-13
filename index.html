@@ -16,7 +16,12 @@
 
   <header class="mini-top">
     <a class="logo" href="index.html"><span class="mark">運</span><span id="brand"></span></a>
-    <a class="link" href="#fortune">무료 오늘의 운세</a>
+    <div class="top-right">
+      <a class="link" href="#fortune">무료 오늘의 운세</a>
+      <button type="button" class="bgm-btn" id="bgmBtn" aria-pressed="false" aria-label="배경음 켜기">
+        <span class="ico">🔇</span><span class="txt">음악</span>
+      </button>
+    </div>
   </header>
 
   <!-- 1. 첫 화면 -->
@@ -256,6 +261,90 @@ function playSparkle() {
   });
   return true;
 }
+// ── 배경음: 밤하늘 같은 잔잔한 음악 (파일 없이 브라우저에서 만들어요) ──
+// 처음에는 꺼져 있고, 위쪽 '음악' 버튼을 누르면 켜져요.
+const BGM = (() => {
+  let master = null, delay = null, timer = null, chimeTimer = null, on = false, step = 0;
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // 화음 4개를 천천히 돌아가요 (Am9 → Fmaj7 → Cmaj7 → G6)
+  const CHORDS = [[45, 57, 60, 64, 71], [41, 53, 57, 60, 64], [48, 55, 59, 64, 67], [43, 55, 59, 62, 64]];
+  const CHIME = [76, 79, 81, 84, 86, 88, 91]; // 높은 종소리 음 (5음계)
+  const LEN = 8; // 화음 하나 8초
+  function setup() {
+    master = actx.createGain(); master.gain.value = 0.0001; master.connect(actx.destination);
+    // 메아리(울림) 효과
+    delay = actx.createDelay(2); delay.delayTime.value = 0.42;
+    const fb = actx.createGain(); fb.gain.value = 0.38;
+    const wet = actx.createGain(); wet.gain.value = 0.5;
+    delay.connect(fb).connect(delay); delay.connect(wet).connect(master);
+  }
+  function pad() {
+    const t = actx.currentTime + 0.05;
+    const notes = CHORDS[step++ % CHORDS.length];
+    const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = 0.3;
+    const g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.22, t + 3);          // 천천히 커지고
+    g.gain.setValueAtTime(0.22, t + LEN - 1);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + LEN + 3);  // 다음 화음과 겹치며 사라져요
+    lp.connect(g); g.connect(master); g.connect(delay);
+    notes.forEach((m, i) => [-4, 4].forEach((cents) => {
+      const o = actx.createOscillator(); o.type = i === 0 ? "sine" : "triangle";
+      o.frequency.value = hz(m); o.detune.value = cents;
+      const v = actx.createGain(); v.gain.value = (i === 0 ? 0.5 : 0.22) / notes.length;
+      o.connect(v).connect(lp); o.start(t); o.stop(t + LEN + 3.2);
+    }));
+  }
+  function chime() {
+    if (!on) return;
+    const t = actx.currentTime + 0.02;
+    const m = CHIME[Math.floor(Math.random() * CHIME.length)];
+    const o = actx.createOscillator(); o.type = "sine"; o.frequency.value = hz(m);
+    const g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+    o.connect(g); g.connect(master); g.connect(delay); o.start(t); o.stop(t + 2.5);
+    chimeTimer = setTimeout(chime, 2500 + Math.random() * 4500); // 2.5~7초마다 가끔
+  }
+  function start() {
+    unlockAudio(); if (!actx) return false;
+    if (!master) setup();
+    on = true;
+    master.gain.cancelScheduledValues(actx.currentTime);
+    master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
+    master.gain.exponentialRampToValueAtTime(0.5, actx.currentTime + 2.5); // 2.5초에 걸쳐 살살 켜져요
+    pad(); timer = setInterval(pad, LEN * 1000);
+    chimeTimer = setTimeout(chime, 1800);
+    return true;
+  }
+  function stop() {
+    on = false; clearInterval(timer); clearTimeout(chimeTimer);
+    if (master) {
+      master.gain.cancelScheduledValues(actx.currentTime);
+      master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
+      master.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 1.2); // 1.2초에 걸쳐 꺼져요
+    }
+  }
+  return { start, stop, get on() { return on; } };
+})();
+const bgmBtn = document.getElementById("bgmBtn");
+function setBgmUi(isOn) {
+  bgmBtn.setAttribute("aria-pressed", String(isOn));
+  bgmBtn.setAttribute("aria-label", isOn ? "배경음 끄기" : "배경음 켜기");
+  bgmBtn.querySelector(".ico").textContent = isOn ? "🔊" : "🔇";
+}
+bgmBtn.addEventListener("click", () => {
+  if (BGM.on) { BGM.stop(); setBgmUi(false); }
+  else if (BGM.start()) setBgmUi(true);
+});
+// 다른 앱으로 넘어가면 잠깐 멈추고, 돌아오면 다시 재생 (배터리 절약)
+let bgmPausedByHide = false;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && BGM.on) { BGM.stop(); bgmPausedByHide = true; }
+  else if (!document.hidden && bgmPausedByHide) { bgmPausedByHide = false; if (BGM.start()) setBgmUi(true); }
+});
+
 // 소리 자리: 그 자리에 오면 한 번만 소리 내기
 document.querySelectorAll(".sound-spot").forEach((spot) => {
   const play = spot.dataset.sound === "sparkle" ? playSparkle : playPageFlip;

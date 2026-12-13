@@ -23,6 +23,17 @@ body.home {
 }
 .home .mini-top .logo { font-size: 19px; }
 .home .mini-top a.link { color: #D9DDEA; font-size: 14px; text-decoration: none; }
+.home .top-right { display: flex; align-items: center; gap: 10px; }
+.home .bgm-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 10px; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--gold-2); font: inherit; font-size: 13px; font-weight: 700;
+  border: 1px solid rgba(227,199,126,.5);
+}
+.home .bgm-btn[aria-pressed="true"] { background: rgba(201,162,74,.18); border-color: var(--gold-2); }
+.home .bgm-btn[aria-pressed="true"] .ico { animation: bgmPulse 1.6s ease-in-out infinite; }
+@keyframes bgmPulse { 50% { transform: scale(1.15); } }
+@media (max-width: 360px) { .home .bgm-btn .txt { display: none; } }
 
 /* 첫 화면 */
 .home .cover { position: relative; text-align: center; }
