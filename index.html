@@ -141,7 +141,7 @@
   <div class="steps steps-sec" style="background:none">
     <div class="step"><h4>상담 고르기</h4><p>궁금한 내용에 맞는 상담을 골라요.</p></div>
     <div class="step"><h4>신청서 쓰기</h4><p>이름, 생년월일, 태어난 시, 고민을 적어요.</p></div>
-    <div class="step"><h4>결제하기</h4><p>카드·간편결제로 안전하게 결제해요.</p></div>
+    <div class="step" id="payStepInfo"><h4>결제하기</h4><p>카드·간편결제로 안전하게 결제해요.</p></div>
     <div class="step"><h4>카톡으로 받기</h4><p>정성껏 쓴 풀이를 카카오톡으로 받아요.</p></div>
   </div>
 
@@ -191,8 +191,8 @@
   </div>
 </div>
 
-<script src="config.js?v=2"></script>
-<script src="common.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="common.js?v=3"></script>
 <script>
 const C = window.OK_CONFIG;
 document.getElementById("brand").textContent = C.channelName;
@@ -431,14 +431,22 @@ document.getElementById("planList").innerHTML = C.products.map((p) => {
     <span class="badge">${p.badge}</span>
     <h3>${p.name}</h3>
     <p class="sum">${p.summary}</p>
-    <div class="price">${p.price.toLocaleString("ko-KR")}<small>원</small></div>
+    ${C.freeMode
+      ? `<div class="price"><s style="font-size:16px;font-weight:600;opacity:.55;margin-right:8px">${p.price.toLocaleString("ko-KR")}원</s>무료<small> · 지금만</small></div>`
+      : `<div class="price">${p.price.toLocaleString("ko-KR")}<small>원</small></div>`}
     <ul>${p.items.map((t) => `<li>${t}</li>`).join("")}</ul>
     <a class="btn ${f ? "btn-gold" : "btn-night"} btn-block" href="order.html?p=${p.id}">이 상담 신청하기</a>
   </div>`;
 }).join("");
 
 document.getElementById("deliveryText").textContent = `풀이는 ${C.deliveryTime} 카카오톡으로 보내 드려요.`;
-document.getElementById("faqDelivery").textContent = `${C.deliveryTime} 카카오톡으로 글 풀이를 보내 드려요. 결제를 마치면 카카오톡 오픈채팅 안내가 나와요.`;
+document.getElementById("faqDelivery").textContent = `${C.deliveryTime} 카카오톡으로 글 풀이를 보내 드려요. ${C.freeMode ? "신청" : "결제"}을 마치면 카카오톡 오픈채팅 안내가 나와요.`;
+/* 무료 기간 안내 */
+if (C.freeMode) {
+  document.getElementById("payStepInfo").innerHTML = "<h4>바로 신청 완료</h4><p>지금은 무료라 결제 없이 바로 신청돼요.</p>";
+  const refundQ = [...document.querySelectorAll("details summary")].find((s) => s.textContent.includes("환불"));
+  if (refundQ) refundQ.parentElement.innerHTML = "<summary>정말 무료인가요?</summary><p>네, 지금은 모든 상담을 무료로 해 드려요. 결제 정보는 받지 않아요.</p>";
+}
 
 /* 후기: 실제 후기만 */
 if (C.reviews && C.reviews.length) {

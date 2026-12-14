@@ -42,8 +42,8 @@
   </div>
 </main>
 <footer id="foot"></footer>
-<script src="config.js?v=2"></script>
-<script src="common.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="common.js?v=3"></script>
 <script>
 const C = window.OK_CONFIG;
 const $ = (id) => document.getElementById(id);
@@ -85,7 +85,7 @@ function showDone() {
   $("waitCard").hidden = true; $("okCard").hidden = false;
   $("okSub").textContent = `${C.deliveryTime} 카카오톡으로 풀이를 보내 드려요.`;
   const rows = [
-    ["주문번호", saved.orderId], ["상담", saved.productName], ["결제 금액", okWon(saved.amount)], ["결제 수단", saved.method || "-"],
+    ["주문번호", saved.orderId], ["상담", saved.productName], ...(saved.free ? [["금액", "무료"]] : [["결제 금액", okWon(saved.amount)], ["결제 수단", saved.method || "-"]]),
     ["이름", saved.name], ["성별", saved.gender], ["생년월일", `${saved.birth} (${saved.calendar})`],
     ["태어난 시", saved.birthTime],
     ...(saved.birthPlace ? [["태어난 곳", saved.birthPlace]] : []),
@@ -120,7 +120,14 @@ function showDone() {
   }
 }
 
-confirmPayment();
+// 무료 신청: 결제 확인 없이 바로 완료
+if (q.get("free") === "1") {
+  document.querySelector(".progress span:nth-child(2)").textContent = "② 무료 신청";
+  $("testBanner").hidden = true;
+  if (!saved) fail("신청서 정보를 찾지 못했어요. 같은 기기·브라우저에서 신청했는지 확인해 주세요.");
+  else if (!saved.free) fail("무료 신청이 아닌 주문이에요. 처음부터 다시 신청해 주세요.");
+  else { saved.method = saved.method || "무료 신청"; showDone(); }
+} else confirmPayment();
 </script>
 </body>
 </html>

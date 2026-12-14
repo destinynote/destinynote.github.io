@@ -116,17 +116,22 @@
 
 <footer id="foot"></footer>
 
-<script src="config.js?v=2"></script>
-<script src="common.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="common.js?v=3"></script>
 <script>
 const C = window.OK_CONFIG;
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const isTest = C.tossClientKey.startsWith("test_");
-$("testBanner").hidden = !isTest;
+$("testBanner").hidden = !isTest || okFree;
+// 무료 기간: 결제 단계 없이 '신청서 → 완료'
+if (okFree) {
+  $("p2").textContent = "② 무료 신청";
+  document.querySelector("#applyForm button[type=submit]").textContent = "무료로 신청하기";
+}
 
 /* 상담 종류 */
-$("product").innerHTML = C.products.map((p) => `<option value="${p.id}">${p.name} · ${okWon(p.price)}</option>`).join("");
+$("product").innerHTML = C.products.map((p) => `<option value="${p.id}">${p.name} · ${okPriceText(p)}</option>`).join("");
 if (okProduct(params.get("p"))) $("product").value = params.get("p");
 /* 태어난 시간·태어난 곳 칸 (본인·상대방 같은 모양) */
 const SIJIN = ["자시 (밤 11시~새벽 1시)", "축시 (새벽 1시~3시)", "인시 (새벽 3시~5시)", "묘시 (아침 5시~7시)", "진시 (아침 7시~9시)", "사시 (오전 9시~11시)",
@@ -174,7 +179,7 @@ function readTime(p) {
 }
 const showProd = () => {
   const p = okProduct($("product").value);
-  $("prodLine").textContent = `${p.name} · ${okWon(p.price)}`;
+  $("prodLine").textContent = `${p.name} · ${okPriceText(p)}`;
   $("partnerBox").hidden = !p.partner;
 };
 $("product").addEventListener("change", showProd); showProd();
@@ -266,13 +271,17 @@ $("applyForm").addEventListener("submit", async (e) => {
   order = {
     ...f,
     productName: p.name,
-    amount: p.price,
+    amount: okAmount(p),
+    free: okFree,
     orderId: "OKSAJU-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
     createdAt: new Date().toISOString()
   };
   order.kakaoNick = okNick(order);
   localStorage.setItem("oksaju_order_" + order.orderId, JSON.stringify(order));
   okSendOrder({ type: "order", orderId: order.orderId, order });
+
+  // 무료 기간: 결제창 없이 바로 완료 화면으로
+  if (okFree) { location.href = "success.html?free=1&orderId=" + encodeURIComponent(order.orderId); return; }
 
   $("sumName").textContent = p.name;
   $("sumPrice").textContent = okWon(p.price);
