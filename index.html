@@ -142,7 +142,7 @@
     <div class="step"><h4>상담 고르기</h4><p>궁금한 내용에 맞는 상담을 골라요.</p></div>
     <div class="step"><h4>신청서 쓰기</h4><p>이름, 생년월일, 태어난 시, 고민을 적어요.</p></div>
     <div class="step" id="payStepInfo"><h4>결제하기</h4><p>카드·간편결제로 안전하게 결제해요.</p></div>
-    <div class="step"><h4>카톡으로 받기</h4><p>정성껏 쓴 풀이를 카카오톡으로 받아요.</p></div>
+    <div class="step"><h4>결과 받기</h4><p>PDF·사진은 바로 내려받고, 카카오톡으로도 받을 수 있어요.</p></div>
   </div>
 
   <!-- 7. 후기 (config.js에 실제 후기가 있을 때만 보여요) -->
@@ -439,8 +439,8 @@ document.getElementById("planList").innerHTML = C.products.map((p) => {
   </div>`;
 }).join("");
 
-document.getElementById("deliveryText").textContent = `풀이는 ${C.deliveryTime} 카카오톡으로 보내 드려요.`;
-document.getElementById("faqDelivery").textContent = `${C.deliveryTime} 카카오톡으로 글 풀이를 보내 드려요. ${C.freeMode ? "신청" : "결제"}을 마치면 카카오톡 오픈채팅 안내가 나와요.`;
+document.getElementById("deliveryText").textContent = `결과는 PDF·사진으로 바로 받거나, 카카오톡으로 ${C.deliveryTime} 받을 수 있어요.`;
+document.getElementById("faqDelivery").textContent = `${C.freeMode ? "신청" : "결제"}을 마치면 받는 방법을 고를 수 있어요. ① PDF로 받기 ② 사진으로 받기는 그 자리에서 바로 내려받아요. ③ 카카오톡으로 받기를 고르면 ${C.deliveryTime} 오픈채팅방으로 보내 드려요.`;
 /* 무료 기간 안내 */
 if (C.freeMode) {
   document.getElementById("payStepInfo").innerHTML = "<h4>바로 신청 완료</h4><p>지금은 무료라 결제 없이 바로 신청돼요.</p>";

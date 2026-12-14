@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>[운명노트] 나의 사주 보고서</title>
+<!-- 손님용 보고서 페이지. 사장님 계산기의 report.html 을 복사해 '손님용'으로 고친 것 (2026-12-14).
+     계산기 report.html 이 바뀌면 이 파일도 같이 고쳐야 해요. 손님 정보는 이 기기 안에서만 쓰이고 어디로도 보내지 않아요. -->
+<style>
+  .bar a.home { color: #fff; font-weight: 700; text-decoration: none; opacity: .9; }
+  .fit { transform-origin: top left; }
+  .note { max-width: 720px; margin: 10px auto 0; padding: 0 16px; font-size: 13.5px; color: #3A4F7A; text-align: center; }
+  .ov { position: fixed; inset: 0; z-index: 20; background: rgba(11,31,77,.92); display: flex; flex-direction: column; align-items: center; padding: 16px; overflow: auto; }
+  .ov p { color: #fff; font-weight: 700; text-align: center; margin: 6px 0 12px; line-height: 1.5; }
+  .ov img { width: 100%; max-width: 720px; border-radius: 8px; }
+  .ov button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 18px; margin-bottom: 12px; background: #FFD45C; color: #0B1F4D; }
+</style>
+<style>
+  body { margin: 0; background: #E9EEF7; font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif; color: #0B1F4D; }
+  .bar { position: sticky; top: 0; z-index: 9; background: #0B3D91; color: #fff; padding: 12px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .bar button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; background: #fff; color: #0B3D91; }
+  .bar button.main { background: #FFD45C; color: #0B1F4D; }
+  .bar small { opacity: .9; font-size: 13px; }
+  .stage { padding: 20px 0 60px; display: flex; justify-content: safe center; overflow-x: auto; }
+  body.shot { background: #fff; } .shot .bar { display: none; } .shot .stage { padding: 0; justify-content: flex-start; }
+  .err { max-width: 600px; margin: 40px auto; background: #fff; padding: 24px; border-radius: 14px; }
+</style>
+<style id="rs">
+  #report { width: 720px; flex: none; background: #FFFFFF; color: #0B1F4D; font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif; box-sizing: border-box; padding: 34px 34px 26px; line-height: 1.6; }
+  #report * { box-sizing: border-box; }
+  #report [contenteditable]:hover { outline: 1px dashed #9DB6E8; }
+  #report .hd { display: flex; gap: 22px; align-items: stretch; }
+  #report .pf { width: 200px; height: 236px; border-radius: 18px; object-fit: cover; border: 3px solid #0B3D91; flex: none; }
+  #report .ttl { flex: 1; display: flex; flex-direction: column; }
+  #report .brand { display: inline-block; align-self: flex-start; background: #0B3D91; color: #fff; font-weight: 800; font-size: 14px; padding: 3px 12px; border-radius: 999px; letter-spacing: 1px; }
+  #report h1 { margin: 8px 0 2px; font-size: 38px; line-height: 1.2; color: #0B3D91; font-weight: 900; letter-spacing: -1px; }
+  #report .sub { font-size: 15px; color: #1E3A72; font-weight: 700; margin-bottom: 10px; }
+  #report .info { background: #F4F8FF; border: 1.5px solid #C9DAF8; border-radius: 14px; padding: 10px 14px; font-size: 14px; display: grid; grid-template-columns: 64px 1fr; gap: 2px 8px; }
+  #report .info b { color: #0B3D91; }
+  #report .birthline { margin: 18px 0 4px; background: #0B3D91; color: #fff; border-radius: 12px; padding: 10px 16px; font-size: 15px; font-weight: 700; text-align: center; }
+  #report .sec { margin-top: 18px; border: 1.5px solid #D6E2FA; border-radius: 16px; padding: 16px 18px; }
+  #report .sec h2 { margin: 0 0 12px; font-size: 19px; color: #0B3D91; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+  #report .sec h2 .n { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: #1E63E9; color: #fff; font-size: 14px; align-items: center; justify-content: center; }
+  #report .sec h2 small { font-size: 13px; color: #3A4F7A; font-weight: 700; }
+  #report p { margin: 0 0 8px; font-size: 15px; }
+  #report .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  /* 원국 표 */
+  #report table.wg { width: 100%; border-collapse: separate; border-spacing: 4px; text-align: center; }
+  #report table.wg { border-spacing: 5px; table-layout: fixed; }
+  #report table.wg th { font-size: 16px; color: #fff; font-weight: 900; background: #0B3D91; border-radius: 10px; padding: 6px 0; }
+  #report table.wg th small { display: block; font-size: 11px; font-weight: 700; opacity: .9; }
+  #report table.wg td.lb { font-size: 14px; color: #0B3D91; font-weight: 900; width: 74px; background: #EAF1FF; border-radius: 10px; }
+  #report .ch { border-radius: 12px; color: #fff; padding: 8px 0 6px; }
+  #report .ch b { display: block; font-size: 40px; line-height: 1.1; font-weight: 900; }
+  #report .ch span { font-size: 15px; font-weight: 800; }
+  #report .ch.me { box-shadow: 0 0 0 4px #0B1F4D inset, 0 0 0 3px #FFD45C; }
+  #report .ch.q { background: #E5EAF3 !important; color: #3A4F7A; }
+  #report .sm { font-size: 16px; font-weight: 900; color: #0B1F4D; background: #F4F8FF; border-radius: 10px; padding: 6px 0; }
+  #report .sm.me { background: #FFF3C4; }
+  #report .jj { font-size: 14px; font-weight: 800; color: #0B1F4D; background: #F4F8FF; border-radius: 10px; padding: 5px 2px; line-height: 1.5; }
+  #report .jj i { font-style: normal; font-size: 12px; font-weight: 700; color: #1E4FB8; }
+  #report .tiny { font-size: 12px; color: #3A4F7A; }
+  /* 요약 카드 */
+  #report .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  #report .card { background: #F4F8FF; border-radius: 12px; padding: 10px 12px; }
+  #report .card .k { font-size: 12px; color: #3A4F7A; font-weight: 700; }
+  #report .card .v { font-size: 17px; font-weight: 900; color: #0B1F4D; }
+  #report .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  #report .chip { background: #EAF1FF; color: #0B3D91; font-weight: 800; font-size: 13px; padding: 4px 12px; border-radius: 999px; }
+  /* 막대 */
+  #report .row { display: grid; grid-template-columns: 70px 1fr 76px; gap: 8px; align-items: center; margin: 5px 0; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  #report .track { height: 18px; background: #EEF2F9; border-radius: 9px; overflow: hidden; }
+  #report .fill { height: 100%; border-radius: 9px; }
+  #report .badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 6px; margin-left: 4px; vertical-align: 1px; }
+  #report .b-gil { background: #DDF3E6; color: #1B6E3F; }
+  #report .b-mid { background: #EAF1FF; color: #0B3D91; }
+  #report .b-jo { background: #FDE7E4; color: #A8342A; }
+  /* 신살 */
+  #report .ss { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #report .s { border-radius: 12px; padding: 10px 12px; background: #F4F8FF; border-left: 5px solid #1E63E9; }
+  #report .s.sal { border-left-color: #E0483E; background: #FFF6F4; }
+  #report .s b { font-size: 16px; }
+  #report .s .w { font-size: 12px; color: #3A4F7A; font-weight: 700; margin-left: 6px; }
+  #report .s p { font-size: 13.5px; margin: 4px 0 0; }
+  /* 대운 */
+  #report table.du { width: 100%; border-collapse: collapse; text-align: center; font-size: 12.5px; margin-top: 6px; }
+  #report table.du td { border: 1px solid #D6E2FA; padding: 4px 2px; }
+  #report table.du td.now { background: #FFF3C4; font-weight: 900; }
+  #report table.du .gz { font-size: 15px; font-weight: 900; }
+  #report .adv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #report .adv .a { background: #F4F8FF; border-radius: 12px; padding: 10px 12px; }
+  #report .adv .ah { font-size: 15px; font-weight: 900; color: #0B3D91; margin-bottom: 4px; }
+  #report .adv p { font-size: 13.5px; margin: 0; line-height: 1.65; }
+  #report .lucky { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  #report .lucky div { background: #EAF1FF; border-radius: 12px; padding: 8px; text-align: center; font-size: 14px; font-weight: 800; }
+  #report .lucky small { display: block; font-size: 12px; color: #3A4F7A; font-weight: 700; }
+  /* 합·충 */
+  #report .rl { margin: 0 0 7px; font-size: 14px; padding: 8px 12px; border-radius: 10px; background: #F4F8FF; }
+  #report .rl b { color: #0B3D91; }
+  #report .rl .t { display: inline-block; font-size: 12px; font-weight: 900; padding: 1px 8px; border-radius: 6px; margin-right: 6px; }
+  #report .t-합 { background: #DDF3E6; color: #1B6E3F; } #report .t-충 { background: #FDE7E4; color: #A8342A; } #report .t-형 { background: #FFF1D6; color: #8A5A00; }
+  /* 월별 운세표 */
+  #report table.mt { width: 100%; border-collapse: separate; border-spacing: 0 4px; font-size: 13.5px; }
+  #report table.mt th { white-space: nowrap; font-size: 12px; color: #3A4F7A; font-weight: 800; text-align: left; padding: 0 6px; }
+  #report table.mt td { background: #F4F8FF; padding: 6px 6px; vertical-align: middle; }
+  #report table.mt td:first-child { border-radius: 10px 0 0 10px; font-weight: 900; color: #0B3D91; white-space: nowrap; }
+  #report table.mt td:last-child { border-radius: 0 10px 10px 0; }
+  #report table.mt .gz { font-size: 15px; font-weight: 900; white-space: nowrap; }
+  #report table.mt .mk { display: inline-block; min-width: 54px; text-align: center; font-weight: 900; border-radius: 8px; padding: 2px 6px; white-space: nowrap; }
+  #report table.mt small { color: #3A4F7A; font-weight: 700; }
+  /* 고민별 풀이 */
+  #report .ask { background: #FFF8E1; border: 1.5px solid #F2D27A; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
+  #report .tp { border: 1.5px solid #D6E2FA; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  #report .tp .th { font-size: 17px; font-weight: 900; color: #0B3D91; margin-bottom: 6px; }
+  #report .tp p { font-size: 14px; margin: 0 0 6px; }
+  #report .mrow { display: grid; grid-template-columns: 92px 1fr; gap: 8px; align-items: start; font-size: 14px; margin: 4px 0; }
+  #report .mrow .lb { text-align: center; font-size: 12.5px; font-weight: 900; border-radius: 8px; padding: 2px 0; }
+  #report .lb.g { background: #DDF3E6; color: #1B6E3F; } #report .lb.b { background: #FDE7E4; color: #A8342A; } #report .lb.y { background: #EAF1FF; color: #0B3D91; }
+  #report .tip { background: #F4F8FF; border-radius: 10px; padding: 7px 10px; }
+  /* 운명노트의 한마디 */
+  #report .word { background: #0B3D91; color: #fff; border-radius: 16px; padding: 18px 20px; margin-top: 18px; }
+  #report .word h2 { margin: 0 0 8px; font-size: 19px; font-weight: 900; color: #FFD45C; }
+  #report .word p { font-size: 15px; line-height: 1.75; margin: 0 0 8px; color: #fff; }
+  #report .word .more { background: rgba(255,255,255,.12); border-radius: 10px; padding: 8px 12px; font-size: 13.5px; margin: 6px 0 0; }
+  #report .ft { margin-top: 18px; text-align: center; font-size: 12.5px; color: #3A4F7A; }
+  #report .ft b { color: #0B3D91; font-size: 15px; display: block; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="main" id="pdfBtn">📄 PDF로 받기</button>
+  <button id="saveBtn">🖼️ 사진으로 받기</button>
+  <a class="home" href="../index.html">처음으로</a>
+</div>
+<p class="note" id="note">보고서는 이 기기 안에서 바로 만들어져요. 버튼을 누르면 내 휴대폰·컴퓨터에 저장돼요.</p>
+<div class="stage" id="stage"><div class="fit" id="fit"><div id="report"></div></div></div>
+
+<script src="lunar-data.js"></script>
+<script src="saju.js"></script>
+<script src="report-text.js"></script>
+<script src="guide-img.js"></script>
+<script>
+const T = window.REPORT_TEXT, S = window.Saju;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const EL5 = ["목", "화", "토", "금", "수"];
+const EL_HANJA = { 목: "木", 화: "火", 토: "土", 금: "金", 수: "水" };
+const ELC = (e) => T.element[e].color;
+const TTI = "쥐 소 호랑이 토끼 용 뱀 말 양 원숭이 닭 개 돼지".split(" ");
+const pad = (n) => String(n).padStart(2, "0");
+const ed = (html) => `<span contenteditable="true">${html}</span>`;
+
+if (/[?&]shot/.test(location.search)) document.body.classList.add("shot"); // 캡처용: 위 버튼 줄 숨기기
+/* 손님용: 신청서 내용(이 기기에 저장된 것)을 보고서 입력으로 바꿔요. 주소창에는 주문번호만 있어요. */
+const Q = new URLSearchParams(location.search);
+const PLACE_LON = [["서울", 126.98], ["인천", 126.7], ["경기", 127.03], ["영서", 127.73], ["영동", 128.9], ["대전", 127.38], ["충북", 127.49], ["전북", 127.15],
+  ["광주", 126.85], ["대구", 128.6], ["울산", 129.31], ["부산", 129.08], ["경남", 128.68], ["제주", 126.53], ["해외", null], ["모름", 126.98]];
+const SIJIN_NAMES = ["자시", "축시", "인시", "묘시", "진시", "사시", "오시", "미시", "신시", "유시", "술시", "해시"];
+function orderToInput(o) {
+  const [y, m, d] = String(o.birth || "").split("-").map(Number);
+  if (!y || !m || !d) return null;
+  let hour = null, minute = 0;
+  const t = o.birthTime || "";
+  const hm = t.match(/^(\d{1,2}):(\d{2})/);
+  if (hm) { hour = +hm[1]; minute = +hm[2]; }
+  else { const k = SIJIN_NAMES.findIndex((n) => t.startsWith(n)); if (k >= 0) hour = k * 2; } // 시진만 알면 그 구간 가운데 시각
+  const pl = PLACE_LON.find(([k]) => String(o.birthPlace || "").includes(k));
+  return {
+    y, m, d, hour, minute, gender: o.gender === "남성" ? "남" : "여",
+    lunar: String(o.calendar || "").startsWith("음력"), leap: !!o.leap,
+    lon: pl ? (pl[1] === null ? "" : String(pl[1])) : "126.98", dst: "auto", jasi: "next",
+    name: o.name || "", concern: o.concern || "",
+  };
+}
+let input = null;
+try { input = orderToInput(JSON.parse(localStorage.getItem("oksaju_order_" + Q.get("order")) || "null") || {}); } catch (e) { input = null; }
+if (!input) {
+  document.querySelector(".stage").innerHTML = `<div class="err"><b>신청 정보를 찾지 못했어요.</b><br>보고서는 <b>신청한 기기·브라우저</b>에서만 열려요. 신청 완료 화면에서 버튼을 다시 눌러 주시거나, <a href="../index.html#plans">처음부터 신청</a>해 주세요.</div>`;
+  document.querySelector(".bar").hidden = true; document.getElementById("note").hidden = true;
+} else {
+  render(input);
+  document.querySelectorAll("#report [contenteditable]").forEach((el) => el.removeAttribute("contenteditable"));
+  fitToScreen(); addEventListener("resize", fitToScreen);
+}
+// 휴대폰 화면 폭에 맞게 보고서를 줄여서 보여 줘요 (저장되는 파일 크기는 그대로)
+function fitToScreen() {
+  const fit = document.getElementById("fit"), rep = document.getElementById("report");
+  const k = Math.min(1, (document.documentElement.clientWidth - 16) / rep.offsetWidth);
+  fit.style.transform = k < 1 ? `scale(${k})` : "";
+  fit.style.height = k < 1 ? rep.offsetHeight * k + "px" : "";
+  fit.style.width = k < 1 ? rep.offsetWidth * k + "px" : "";
+}
+
+function render(inp) {
+  const r = S.calculate(inp, window.LUNAR);
+  const name = inp.name || "손님";
+  const dg = r.pillars.day.gan, me = S.GAN_EL[dg];
+  const rel = (k) => EL5[(me + k) % 5]; // 0 비겁, 1 식상, 2 재성, 3 관성, 4 인성
+  const strong = r.strength.verdict === "신강 쪽";
+  const cand = strong ? [1, 2, 3] : [4, 0];
+  const yong = cand.map(rel).sort((a, b) => r.ohaeng[a] - r.ohaeng[b] || 0)[0];
+  const fav = new Set(cand.map(rel));
+  const lunar = r.lunar ? { y: inp.y, m: inp.m, d: inp.d, leap: inp.leap } : S.solarToLunar(window.LUNAR, r.solar.y, r.solar.m, r.solar.d);
+  const timeTxt = r.known ? `${pad(r.clock.h)}시 ${pad(r.clock.mi)}분` : "시간 모름";
+  const total = Object.values(r.ohaeng).reduce((a, b) => a + b, 0);
+  const maxEl = EL5.filter((e) => r.ohaeng[e] === Math.max(...EL5.map((x) => r.ohaeng[x])));
+  const noneEl = EL5.filter((e) => r.ohaeng[e] === 0);
+  const sinsal = S.sinsal(r);
+  const gwiin = sinsal.filter((s) => s.kind === "귀인"), sal = sinsal.filter((s) => s.kind === "살");
+  const il = T.ilgan[r.ilgan.gan];
+  const nowY = new Date().getFullYear();
+  const ttiIdx = r.pillars.year.ji;
+
+  // 십성 무리별 개수
+  const groups = Object.entries(T.sipGroup).map(([g, v]) => ({ g, ...v, n: v.members.reduce((a, m) => a + r.sipCount[m], 0) }));
+  const topG = [...groups].sort((a, b) => b.n - a.n)[0];
+  const maxSip = Math.max(1, ...Object.values(r.sipCount));
+
+  // ── 1. 원국 표 ──
+  const cols = r.cols; // 시 일 월 연
+  const cell = (c, part) => {
+    if (c.empty) return `<div class="ch q"><b>?</b><span>모름</span></div>`;
+    const ch = part === "gan" ? S.GAN[c.gan] : S.JI[c.ji], el = part === "gan" ? c.ganEl : c.jiEl;
+    const hz = part === "gan" ? c.hanja[0] : c.hanja[1], yang = part === "gan" ? c.ganYang : c.jiYang;
+    return `<div class="ch${part === "gan" && c.key === "day" ? " me" : ""}" style="background:${ELC(el)}"><b>${ch}</b><span>${hz} · ${yang ? "양" : "음"}${el}</span></div>`;
+  };
+  const wonguk = `
+    <table class="wg">
+      <colgroup><col style="width:78px">${cols.map(() => "<col>").join("")}</colgroup>
+      <tr><td></td>${cols.map((c) => `<th>${c.label}<small>${{ hour: "자녀·말년", day: "나·배우자", month: "부모·사회", year: "조상·어린 시절" }[c.key]}</small></th>`).join("")}</tr>
+      <tr><td class="lb">천간 십성</td>${cols.map((c) => `<td class="sm${c.key === "day" ? " me" : ""}">${c.empty ? "-" : c.ganSip}</td>`).join("")}</tr>
+      <tr><td class="lb">천간</td>${cols.map((c) => `<td>${cell(c, "gan")}</td>`).join("")}</tr>
+      <tr><td class="lb">지지</td>${cols.map((c) => `<td>${cell(c, "ji")}</td>`).join("")}</tr>
+      <tr><td class="lb">지지 십성</td>${cols.map((c) => `<td class="sm">${c.empty ? "-" : c.jiSip}</td>`).join("")}</tr>
+      <tr><td class="lb">지장간</td>${cols.map((c) => `<td class="jj">${c.empty ? "-" : c.jijang.map((j) => `${j.gan}<i>(${j.sip})</i>`).join("<br>")}</td>`).join("")}</tr>
+      <tr><td class="lb">12운성</td>${cols.map((c) => `<td class="sm">${c.empty ? "-" : c.unseong}</td>`).join("")}</tr>
+    </table>
+    <p style="margin-top:8px;font-size:14px;font-weight:700">노란 테두리 = 일간(나 자신) · 색: <b style="color:${ELC("목")}">목</b> <b style="color:${ELC("화")}">화</b> <b style="color:${ELC("토")}">토</b> <b style="color:${ELC("금")}">금</b> <b style="color:${ELC("수")}">수</b>${r.known ? "" : " · 태어난 시간을 몰라 시주는 비워 두었어요."}</p>`;
+
+  // ── 오행 도넛 ──
+  const donut = (() => {
+    const R = 70, C = 2 * Math.PI * R; let acc = 0;
+    const arcs = EL5.filter((e) => r.ohaeng[e] > 0).map((e) => {
+      const len = C * r.ohaeng[e] / total, s = `<circle r="${R}" cx="90" cy="90" fill="none" stroke="${ELC(e)}" stroke-width="34" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-acc}" transform="rotate(-90 90 90)"/>`;
+      acc += len; return s;
+    }).join("");
+    return `<svg width="180" height="180" viewBox="0 0 180 180">${arcs}<text x="90" y="86" text-anchor="middle" font-size="15" font-weight="800" fill="#0B1F4D">오행</text><text x="90" y="106" text-anchor="middle" font-size="13" font-weight="700" fill="#3A4F7A">${total}글자</text></svg>`;
+  })();
+  const elBars = EL5.map((e) => `<div class="row"><span style="color:${ELC(e)}">${e}(${EL_HANJA[e]})</span><div class="track"><div class="fill" style="width:${r.ohaeng[e] / total * 100}%;background:${ELC(e)}"></div></div><span>${r.ohaeng[e]}개 ${Math.round(r.ohaeng[e] / total * 100)}%</span></div>`).join("");
+  const elText = [...maxEl.map((e) => T.element[e].much), ...noneEl.map((e) => T.element[e].none)].join(" ") || "다섯 가지 기운이 고르게 있어 균형이 좋은 편이에요.";
+
+  // ── 십성 막대 ──
+  const sipBars = groups.map((g) => g.members.map((m) => {
+    const [gil, mean] = T.sip[m], cls = gil === "길" ? "b-gil" : gil === "조심" ? "b-jo" : "b-mid";
+    return `<div class="row" style="grid-template-columns:118px 1fr 34px"><span>${m}<span class="badge ${cls}">${gil}</span></span><div class="track"><div class="fill" style="width:${r.sipCount[m] / maxSip * 100}%;background:#1E63E9"></div></div><span>${r.sipCount[m]}</span></div>`;
+  }).join("")).join("");
+
+  // ── 대운 선 그래프 (도움 되는 오행 기준 참고 점수) ──
+  const du = r.daeun.list.map((d) => {
+    const ge = S.EL[S.GAN_EL[d.gan]], je = S.EL[S.JI_EL[d.ji]];
+    return { ...d, score: 3 + (fav.has(ge) ? 1 : -1) + (fav.has(je) ? 1 : -1) };
+  });
+  const nowIdx = du.reduce((k, d, i) => (d.year <= nowY ? i : k), -1);
+  const line = (() => {
+    const W = 640, H = 170, x = (i) => 34 + i * (W - 60) / 9, y = (s) => 20 + (5 - s) * (H - 50) / 4;
+    const pts = du.map((d, i) => `${x(i)},${y(d.score)}`).join(" ");
+    const grid = [1, 2, 3, 4, 5].map((s) => `<line x1="30" x2="${W - 20}" y1="${y(s)}" y2="${y(s)}" stroke="#E3EAF6"/><text x="22" y="${y(s) + 4}" font-size="11" text-anchor="end" fill="#3A4F7A">${["", "약", "", "보통", "", "강"][s]}</text>`).join("");
+    const dots = du.map((d, i) => `<circle cx="${x(i)}" cy="${y(d.score)}" r="${i === nowIdx ? 8 : 5.5}" fill="${i === nowIdx ? "#FFB800" : "#1E63E9"}" stroke="#fff" stroke-width="2"/><text x="${x(i)}" y="${H - 6}" font-size="12" font-weight="700" text-anchor="middle" fill="#0B1F4D">${d.age}세</text>`).join("");
+    return `<svg width="100%" viewBox="0 0 ${W} ${H}">${grid}<polyline points="${pts}" fill="none" stroke="#1E63E9" stroke-width="3" stroke-linejoin="round"/>${dots}</svg>`;
+  })();
+  const duTable = `<table class="du"><tr>${du.map((d, i) => `<td class="${i === nowIdx ? "now" : ""}">${d.age}세<br><span class="tiny">${d.year}~</span></td>`).join("")}</tr>
+    <tr>${du.map((d, i) => `<td class="${i === nowIdx ? "now" : ""}"><span class="gz">${d.text}</span></td>`).join("")}</tr>
+    <tr>${du.map((d, i) => `<td class="${i === nowIdx ? "now" : ""}">${d.ganSip}<br>${d.jiSip}</td>`).join("")}</tr></table>`;
+  const nowD = du[nowIdx], nextD = du[nowIdx + 1];
+  const duText = (nowD ? `지금은 <b>${nowD.age}세 ${nowD.text} 대운</b>으로, ${T.daeunKey[nowD.ganSip]}예요. ` : `첫 대운은 <b>${du[0].age}세</b>부터 시작해요. `) +
+    (nextD ? `${nextD.year}년(${nextD.age}세)부터는 <b>${nextD.text} 대운</b>으로 바뀌며 ${T.daeunKey[nextD.ganSip]}가 이어져요.` : "");
+
+  // ── 신살 카드 ──
+  const ssCards = (list, isSal) => list.length ? `<div class="ss">${list.map((s) => `<div class="s${isSal ? " sal" : ""}"><b>${s.name}</b><span class="w">${s.where.join("·")}</span><p contenteditable="true">${s.desc}</p></div>`).join("")}</div>`
+    : `<p contenteditable="true">${isSal ? "눈에 띄게 강한 살은 없어요. 큰 굴곡 없이 차분하게 흐름을 타는 사주예요." : "사주에 드러난 귀인 글자는 없지만, 대운과 해마다 들어오는 운에서 귀인을 만날 수 있어요. 성실하게 쌓은 인연이 곧 나의 귀인이 돼요."}</p>`;
+
+  const lk = T.lucky[yong];
+  // ── 9. 종합 조언: 항목별로 구체적으로 ──
+  const lvl = (n) => (n >= 3 ? 3 : n >= 1 ? 1 : 0);
+  const jaeN = r.sipCount["편재"] + r.sipCount["정재"];
+  const spouseG = inp.gender === "남" ? "재성" : "관성";
+  const spouseN = T.sipGroup[spouseG].members.reduce((a, m) => a + r.sipCount[m], 0);
+  const charm = sinsal.some((s) => s.name === "도화살" || s.name === "홍염살");
+  const muchEl = EL5.filter((e) => r.ohaeng[e] >= 3);
+  const healthTxt = [
+    ...noneEl.map((e) => `${e}(${EL_HANJA[e]}) 기운이 없어 <b>${T.health[e]}</b>이 약해지기 쉬워요.`),
+    ...muchEl.map((e) => `${e}(${EL_HANJA[e]}) 기운이 많아 <b>${T.health[e]}</b>에 무리가 가기 쉬워요.`),
+  ].join(" ") || "오행이 고른 편이라 큰 약점은 없어요.";
+  // 보고서 기준 해: 11월부터는 다음 해를 봐요
+  const TY = new Date().getMonth() >= 10 ? nowY + 1 : nowY;
+  const se = { year: TY, ...S.yearPillar(TY), ganSip: S.sip(dg, S.yearPillar(TY).gan) };
+  const adv = [
+    ["🌟", "나의 강점", `${il.text.split(".").slice(0, 2).join(".")}. 이 장점을 살릴 수 있는 자리에 설수록 운이 커져요.`],
+    ["⚠️", "조심할 점", T.caution[r.strength.verdict]],
+    ["💼", "일·직업", `<b>${topG.g}</b>(${topG.mean})이 가장 강해요. ${T.career[topG.g]}`],
+    ["💰", "재물", `재물 글자가 ${jaeN}개 있어요. ${T.money[lvl(jaeN)]}`],
+    ["💞", "인간관계·연애", `${T.love[lvl(spouseN)]}${charm ? " 도화·홍염의 매력이 있어 이성에게 인기가 많은 편이에요." : ""}`],
+    ["🩺", "건강", `${healthTxt} 규칙적인 식사와 잠, 가벼운 운동을 꾸준히 해 주시고, 해당 부위는 정기 검진으로 미리 살펴 주세요.`],
+    ["📅", `${se.year}년 운세`, `${se.year}년은 <b>${se.text}년</b>이에요. 한마디로 '${T.yearKey[se.ganSip]}'라고 할 수 있어요.${nowD ? ` 지금 <b>${nowD.text} 대운</b>(${nowD.age}세~)은 ${T.daeunKey[nowD.ganSip]}라, 올해 흐름과 함께 보면 좋아요.` : ""}`],
+    ["🍀", "생활 속 실천", `도움 되는 기운은 <b>${yong}(${EL_HANJA[yong]})</b>이에요. ${lk.color} 옷이나 소품을 가까이 하고, ${lk.dir}이 트인 자리에서 일하거나 쉬면 좋아요. ${lk.item}을 곁에 두는 것도 방법이에요.`],
+  ];
+  const advice = `<div class="adv">${adv.map(([ic, h, t]) => `<div class="a"><div class="ah">${ic} ${h}</div><p contenteditable="true">${t}</p></div>`).join("")}</div>`;
+
+  // ── 공통 도구 ──
+  const PAL = T.palace;
+  const base = r.cols.filter((c) => !c.empty);
+  const dayCol = base.find((c) => c.key === "day");
+  const sipG = (g) => S.sip(dg, g), sipJ = (j) => S.sip(dg, S.JI_MAIN[j]);
+  const groupOf = (s) => Object.keys(T.sipGroup).find((g) => T.sipGroup[g].members.includes(s));
+  const gname = (g) => (g === "배우자" ? spouseG : g);
+  const gCount = (g) => T.sipGroup[g].members.reduce((a, m) => a + r.sipCount[m], 0);
+  const isSpouse = (g) => g === spouseG;
+  const LB = { 관성: "직장·명예 별(관성)", 식상: "재능 별(식상)", 재성: "재물 별(재성)", 인성: "공부·문서 별(인성)", 비겁: "나와 같은 기운(비겁)" };
+  const spouseLB = inp.gender === "남" ? "아내 별(재성)" : "남편 별(관성)";
+  const lbl = (g, love) => (love && isSpouse(g) ? spouseLB : LB[g]);
+  const dayRel = (p) => S.relations([p], [dayCol]).filter((x) => x.part === "지지");
+  const rateOf = (p) => {
+    let s = (fav.has(S.EL[S.GAN_EL[p.gan]]) ? 1 : -1) + (fav.has(S.EL[S.JI_EL[p.ji]]) ? 1 : -1);
+    const dr = dayRel(p); if (dr.some((x) => x.type === "합")) s += 1; if (dr.some((x) => x.type === "충")) s -= 1;
+    return s;
+  };
+  const MARK = (s) => (s >= 2 ? ["◎ 좋음", "#1B6E3F", "#DDF3E6"] : s >= 0 ? ["○ 보통", "#0B3D91", "#EAF1FF"] : ["△ 조심", "#A8342A", "#FDE7E4"]);
+  const mLabel = (m) => (m.start.y !== TY ? `${String(m.start.y).slice(2)}년 ` : "") + `${m.start.m}월`;
+
+  // ── 8. 합·충 ──
+  const wRels = S.relations(base);
+  const yRels = S.relations([{ ...S.yearPillar(TY), key: "seun", label: `${TY}년` }], base);
+  const relHtml = (wRels.length ? wRels.map((x) => `<p class="rl"><span class="t t-${x.type}">${x.type}</span><b>${x.a.label}·${x.b.label} ${x.text}</b> <span contenteditable="true">${T.rel[x.type](PAL[x.a.key], PAL[x.b.key])}</span></p>`).join("")
+      : `<p class="rl" contenteditable="true">원국 안에 서로 강하게 묶이거나 부딪히는 글자가 없어, 흐름이 순한 편이에요.</p>`) +
+    `<p style="margin:12px 0 6px;font-weight:900;color:#0B3D91">${TY}년(${se.text}년)과 만나면</p>` +
+    (yRels.length ? yRels.map((x) => `<p class="rl"><span class="t t-${x.type}">${x.type}</span><b>${TY}년 ↔ ${x.b.label} ${x.text}</b> <span contenteditable="true">${PAL[x.b.key]} 자리: ${T.relYear[x.type][x.b.key]}.</span></p>`).join("")
+      : `<p class="rl" contenteditable="true">${TY}년은 원국과 크게 부딪히는 글자가 없어, 하던 일을 차분히 이어 가기 좋아요.</p>`);
+
+  // ── 10. 월별 운세표 ──
+  const months = S.monthsOfYear(TY).map((m) => ({ ...m, gs: sipG(m.gan), js: sipJ(m.ji), s: rateOf(m), dr: dayRel(m) }));
+  const monthTable = `<table class="mt"><tr><th>달</th><th>간지</th><th>들어오는 기운</th><th>흐름</th><th>한 줄 조언</th></tr>${months.map((m) => {
+    const [mk, fg, bg] = MARK(m.s);
+    const note = m.dr.some((x) => x.type === "합") ? " · 가까운 인연과 도움이 생겨요" : m.dr.some((x) => x.type === "충") ? " · 이사·관계 변동 주의" : "";
+    return `<tr><td>${mLabel(m)}<br><small>${m.start.m}/${m.start.d}~</small></td><td class="gz">${m.text}</td><td>${m.gs}·${m.js}</td><td><span class="mk" style="color:${fg};background:${bg}">${mk}</span></td><td contenteditable="true">${T.monthKey[m.gs]}${note}</td></tr>`;
+  }).join("")}</table>`;
+  const bestM = months.filter((m) => m.s >= 2).map(mLabel), cautionM = months.filter((m) => m.s < 0).map(mLabel);
+
+  // ── 11. 고민별 풀이 ──
+  const concern = String(inp.concern || "");
+  const situ = (concern.match(/\[상황\]\s*([\s\S]*)/) || [])[1] || (/\[궁금한 것\]/.test(concern) ? "" : concern);
+  let picked = Object.keys(T.topics).filter((k) => concern.includes(k) || T.topics[k].re.test(situ))
+    .sort((a, b) => (concern.indexOf(a) + 1 || 999) - (concern.indexOf(b) + 1 || 999));
+  // 연애와 결혼이 둘 다 걸리면 하나로 합쳐요 (풀이가 같아서)
+  const loveBoth = picked.includes("연애·새 인연") && picked.includes("결혼·궁합");
+  if (loveBoth) picked = picked.filter((k) => k !== "연애·새 인연");
+  picked = picked.slice(0, 4);
+  const tTitle = (k) => (loveBoth && k === "결혼·궁합" ? "연애·결혼" : k);
+  const wordParts = [];
+  const duAt = (Y) => [...du].reverse().find((d) => d.year <= Y);
+  function topicScore(t, p, Y) {
+    const gs = t.groups.map(gname), why = []; let s = 0;
+    const g1 = groupOf(sipG(p.gan)), g2 = groupOf(sipJ(p.ji));
+    if (gs.includes(g1)) { s += 2; why.push(`${lbl(g1, t.love)}이 들어와요`); }
+    if (gs.includes(g2)) { s += 2; if (g2 !== g1) why.push(`${lbl(g2, t.love)}이 들어와요`); }
+    else if (!gs.includes(g1)) { const hid = S.JIJANG[p.ji].map((g) => groupOf(sipG(g))).find((g) => gs.includes(g)); if (hid) { s += 1; why.push(`${lbl(hid, t.love)}이 땅속에 숨어 들어와요`); } }
+    if (t.badSip && t.badSip.some((b) => sipG(p.gan) === b || sipJ(p.ji) === b)) { s -= 2; why.push("돈 거래·경쟁 조심"); }
+    if (t.love) {
+      const dr = dayRel(p);
+      if (dr.some((x) => x.type === "합")) { s += 2; why.push("배우자 자리(일지)와 합이 돼요"); }
+      if (dr.some((x) => x.type === "충")) { s -= 1; why.push("배우자 자리가 흔들려 서두르지 않기"); }
+      const d = Y && duAt(Y);
+      if (d) {
+        if (gs.includes(groupOf(d.ganSip)) || gs.includes(groupOf(d.jiSip))) { s += 1; why.push(`대운에도 ${spouseLB}이 있어요`); }
+        if (S.relations([p], [d]).some((x) => x.part === "지지" && x.type === "합") && gs.includes(groupOf(d.jiSip))) { s += 1; why.push(`대운의 ${spouseLB}과 합이 돼요`); }
+      }
+    }
+    if (t.moveBy) { const col = base.find((c) => c.key === t.moveBy); if (col && S.relations([p], [col]).some((x) => x.part === "지지" && x.type === "충")) { s += 1; why.push(`${PAL[t.moveBy]} 자리가 움직여요(충)`); } }
+    if (!t.groups.length) s = rateOf(p);
+    return { s, why };
+  }
+  const topicCards = picked.map((name) => {
+    const t = T.topics[name];
+    const ms = months.map((m) => ({ m, ...topicScore(t, m) }));
+    // 좋은 달: 이 고민의 기운이 들어오면서, 월별 표에서 '조심'이 아닌 달
+    let good = ms.filter((x) => x.s >= 2 && x.m.s >= 0).sort((a, b) => b.s - a.s || b.m.s - a.m.s).slice(0, 3);
+    if (!good.length) good = [...ms].sort((a, b) => b.m.s - a.m.s || b.s - a.s).slice(0, 2);
+    good.sort((a, b) => a.m.k - b.m.k);
+    const badWhy = (x) => (x.m.dr.some((d) => d.type === "충") ? "변동이 생기기 쉬워 큰 결정은 미루기" : t.badSip && x.why.includes("돈 거래·경쟁 조심") ? "돈 거래·보증·빌려주기는 피하기" : "기운이 약해 무리하지 않기");
+    const bad = ms.filter((x) => !good.includes(x) && (x.s < 0 || x.m.dr.some((d) => d.type === "충"))).slice(0, 2);
+    const yrs = Array.from({ length: 8 }, (_, i) => TY + i).map((Y) => ({ Y, p: S.yearPillar(Y), ...topicScore(t, S.yearPillar(Y), Y) }));
+    const topY = yrs.filter((x) => x.s >= 2).sort((a, b) => b.s - a.s).slice(0, 3).sort((a, b) => a.Y - b.Y);
+    const lv = t.level ? gCount(gname(t.level)) : 0;
+    let intro = t.level ? t.intro[lvl(lv)] : healthTxt;
+    if (t.love && nowD && (isSpouse(groupOf(nowD.ganSip)) || isSpouse(groupOf(nowD.jiSip)))) intro += ` 다행히 지금 <b>${nowD.text} 대운</b>(${nowD.age}세~)에는 ${spouseLB}이 들어와 있어, 인연이 들어오는 시기를 지나고 있어요.`;
+    const goodTxt = good.map((x) => `<b>${mLabel(x.m)}</b>`).join(", ");
+    const short = tTitle(name).split("·").pop();
+    wordParts.push(t.love && topY.length ? `${short} 인연은 <b>${topY[0].Y}년</b> 전후로 무르익으니 조급해하지 않으셔도 돼요.`
+      : `${short} 고민은 ${good.map((x) => `<b>${mLabel(x.m)}</b>`).join("·")}에 움직여 보세요.`);
+    return `<div class="tp"><div class="th">${t.icon} ${tTitle(name)}</div>
+      <p contenteditable="true">${intro}</p>
+      <div class="mrow"><span class="lb g">좋은 달</span><span contenteditable="true">${goodTxt} — ${t.good}</span></div>
+      ${bad.length ? `<div class="mrow"><span class="lb b">조심할 달</span><span contenteditable="true">${bad.map((x) => `<b>${mLabel(x.m)}</b>(${badWhy(x)})`).join("<br>")}</span></div>` : ""}
+      ${topY.length ? `<div class="mrow"><span class="lb y">눈여겨볼 해</span><span contenteditable="true">${topY.map((x) => `<b>${x.Y}년(${x.p.text})</b> ${x.why.slice(0, 2).join(", ")}`).join("<br>")}</span></div>` : ""}
+      <p class="tip" contenteditable="true">💡 ${t.tip}</p></div>`;
+  }).join("");
+  const topicSec = picked.length ? `<div class="sec"><h2><span class="n">__N__</span>고민별 풀이 <small>(신청서에 남겨 주신 궁금한 것)</small></h2>
+    ${situ.trim() ? `<div class="ask" contenteditable="true">💬 남겨 주신 이야기: “${esc(situ.trim())}”</div>` : ""}${topicCards}</div>` : "";
+
+  // ── 운명노트의 한마디 (사장님이 다듬는 칸) ──
+  const wordDraft = `${esc(name)}님, ${TY}년은 한마디로 '${T.yearKey[se.ganSip]}'예요. ` +
+    (wordParts.length ? wordParts.join(" ") + " " : (bestM.length ? `한 해 중 특히 <b>${bestM.slice(0, 3).join(", ")}</b>에 힘을 실어 보세요. ` : "")) +
+    (cautionM.length ? `<b>${cautionM.slice(0, 2).join(", ")}</b>처럼 기운이 약한 달에는 쉬어 가며 나를 돌봐 주세요. ` : "") +
+    `운명노트가 ${esc(name)}님의 선택을 진심으로 응원할게요.`;
+
+  const N = ((i) => () => ++i)(0);
+  document.getElementById("report").innerHTML = `
+  <div class="hd">
+    <img class="pf" src="${window.GUIDE_IMG}" alt="운명노트">
+    <div class="ttl">
+      <span class="brand">[운명노트]</span>
+      <h1>나의 사주 보고서</h1>
+      <div class="sub" contenteditable="true">${esc(name)}님이 타고난 기질과 운의 흐름</div>
+      <div class="info">
+        <b>이름</b><span contenteditable="true">${esc(name)}</span>
+        <b>성별</b><span>${inp.gender === "남" ? "남성" : "여성"}</span>
+        <b>양력</b><span>${r.solar.y}년 ${r.solar.m}월 ${r.solar.d}일 ${timeTxt}</span>
+        <b>음력</b><span>${lunar ? `${lunar.y}년 ${lunar.leap ? "윤" : ""}${lunar.m}월 ${lunar.d}일` : "-"}</span>
+        <b>띠</b><span>${S.JI[ttiIdx]}(${r.pillars.year.hanja[1]}) · ${TTI[ttiIdx]}띠</span>
+        <b>일간</b><span>${r.ilgan.gan}${r.ilgan.el} · ${il.img}</span>
+      </div>
+    </div>
+  </div>
+  <div class="birthline">나의 사주는 ${lunar ? `음력 ${lunar.y}년 ${lunar.leap ? "윤" : ""}${pad(lunar.m)}월 ${pad(lunar.d)}일 · ` : ""}양력 ${r.solar.y}년 ${pad(r.solar.m)}월 ${pad(r.solar.d)}일 ${timeTxt}</div>
+
+  <div class="sec"><h2><span class="n">${N()}</span>사주 원국 <small>(사주팔자)</small></h2>${wonguk}</div>
+
+  <div class="sec"><h2><span class="n">${N()}</span>사주 분석 <small>(한눈에 보기)</small></h2>
+    <div class="cards">
+      <div class="card"><div class="k">나를 닮은 자연</div><div class="v">${r.ilgan.gan}${r.ilgan.el} · ${il.img}</div></div>
+      <div class="card"><div class="k">내 기운의 세기</div><div class="v">${strong ? "강한 편 (신강)" : "부드러운 편 (신약)"}</div></div>
+      <div class="card"><div class="k">가장 많은 오행</div><div class="v">${maxEl.map((e) => `${e}(${EL_HANJA[e]})`).join("·")}</div></div>
+      <div class="card"><div class="k">부족한 오행</div><div class="v">${noneEl.length ? noneEl.map((e) => `${e}(${EL_HANJA[e]})`).join("·") : "없음 (고른 편)"}</div></div>
+      <div class="card"><div class="k">강한 십성</div><div class="v">${topG.g} · ${topG.mean.split("·")[0]}</div></div>
+      <div class="card"><div class="k">도움 되는 오행</div><div class="v">${yong}(${EL_HANJA[yong]}) · ${lk.color.split("·")[0]}</div></div>
+    </div>
+  </div>
+
+  <div class="sec"><h2><span class="n">${N()}</span>일간 분석 <small>(타고난 나)</small></h2>
+    <div class="chips">${il.key.map((k) => `<span class="chip">#${k}</span>`).join("")}</div>
+    <p contenteditable="true">${il.text}</p>
+    <p contenteditable="true">${T.strength[r.strength.verdict]}</p>
+  </div>
+
+  <div class="sec"><h2><span class="n">${N()}</span>오행 분석 <small>(다섯 가지 기운의 균형)</small></h2>
+    <div style="display:grid;grid-template-columns:180px 1fr;gap:18px;align-items:center">${donut}<div>${elBars}</div></div>
+    <p contenteditable="true" style="margin-top:8px">${elText}</p>
+  </div>
+
+  <div class="sec"><h2><span class="n">${N()}</span>귀인 분석 <small>(나를 돕는 기운)</small></h2>${ssCards(gwiin, false)}</div>
+
+  <div class="sec"><h2><span class="n">${N()}</span>십성(길흉) 분석 <small>(나와 세상의 관계)</small></h2>
+    <div class="two"><div>${sipBars}</div>
+      <div><p class="tiny" style="margin-bottom:6px">길 = 좋은 기운 · 조심 = 잘 다루면 힘이 되는 기운</p>
+        ${groups.map((g) => `<p style="font-size:13.5px;margin:0 0 5px"><b>${g.g} ${g.n}개</b> · ${g.mean}</p>`).join("")}
+        <p contenteditable="true" style="margin-top:8px">${topG.n ? `<b>${topG.g}</b>이 가장 강해요. ${topG.much}` : ""}</p></div></div>
+  </div>
+
+  <div class="sec"><h2><span class="n">${N()}</span>살(煞) 분석 <small>(강하게 작용하는 기운)</small></h2>${ssCards(sal, true)}
+    <p class="tiny" style="margin-top:8px">살은 나쁜 것이 아니라 강한 기운이에요. 잘 쓰면 오히려 나만의 무기가 돼요.</p></div>
+
+  <div class="sec"><h2><span class="n">${N()}</span>합·충 분석 <small>(글자끼리 끌어당기고 부딪히는 관계)</small></h2>${relHtml}
+    <p class="tiny" style="margin-top:6px">합 = 서로 끌어당겨 힘을 모아요 · 충 = 부딪혀 변화가 생겨요 · 형 = 서로 긁혀 신경 쓸 일이 생겨요</p></div>
+
+  <div class="sec"><h2><span class="n">${N()}</span>대운 흐름 <small>(10년마다 바뀌는 큰 운 · ${r.daeun.forward ? "순행" : "역행"})</small></h2>
+    ${line}${duTable}
+    <p contenteditable="true" style="margin-top:8px">${duText}</p>
+    <p class="tiny">그래프는 도움 되는 오행(${[...fav].join("·")})이 들어오는 정도를 나타낸 참고 흐름이에요. 노란 점이 지금 대운이에요.</p>
+  </div>
+
+  <div class="sec"><h2><span class="n">${N()}</span>${TY}년 월별 운세 <small>(${se.text}년 · 절기 기준으로 달이 바뀌어요)</small></h2>
+    ${monthTable}
+    <p contenteditable="true" style="margin-top:8px">${bestM.length ? `힘을 실어 볼 달은 <b>${bestM.join(", ")}</b>이에요. ` : ""}${cautionM.length ? `<b>${cautionM.join(", ")}</b>은 무리하지 말고 쉬어 가는 달로 잡아 두세요.` : "크게 흔들리는 달 없이 고른 한 해예요."}</p>
+    <p class="tiny">◎ 좋음 · ○ 보통 · △ 조심 — 도움 되는 오행(${[...fav].join("·")})이 들어오는지와 배우자 자리(일지)와의 합·충을 함께 본 참고 표시예요.</p>
+  </div>
+
+  ${topicSec.replace("__N__", N())}
+
+  <div class="sec"><h2><span class="n">${N()}</span>종합 조언</h2>
+    ${advice}
+    <div class="lucky"><div><small>행운의 색</small>${lk.color}</div><div><small>행운의 방향</small>${lk.dir}</div><div><small>행운의 숫자</small>${lk.num}</div><div><small>행운의 물건</small>${lk.item}</div></div>
+    <p contenteditable="true" style="margin-top:12px;font-weight:700">💙 한 줄 조언: 나의 속도로, 나답게 걸어갈 때 운은 가장 크게 열려요.</p>
+  </div>
+
+  <div class="word"><h2>✍️ 운명노트의 한마디</h2>
+    <p contenteditable="true">${wordDraft}</p>
+  </div>
+
+  <div class="ft">${T.footer}<b>[운명노트] 당신의 운명이 노트에 적혀 있어요</b></div>`;
+  document.title = `[운명노트] ${name}님 사주 보고서`;
+  window.__fileName = `운명노트_사주보고서_${name}_${new Date().toISOString().slice(0, 10)}.png`;
+}
+
+/* 이미지로 저장: 보고서를 그대로 그림(PNG)으로 바꿔서 내려받기 (인터넷으로 보내지 않아요) */
+async function toCanvas(scale = 1.5) {
+  const node = document.getElementById("report");
+  const w = node.offsetWidth, h = node.offsetHeight;
+  if (w * h * scale * scale > 15e6) scale = Math.sqrt(15e6 / (w * h)); // 아이폰 그림 크기 한도 안으로
+  const css = document.getElementById("rs").textContent.replace(/#report \[contenteditable\]:hover[^}]*}/, "");
+  const html = new XMLSerializer().serializeToString(node);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}"><foreignObject width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${css}</style>${html}</div></foreignObject></svg>`;
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  await img.decode();
+  const cv = document.createElement("canvas"); cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
+  const cx = cv.getContext("2d");
+  for (let i = 0; i < 2; i++) { // 사파리는 첫 번째에 사진이 빠질 때가 있어 두 번 그려요
+    cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  return { cv, k: cv.width / w };
+}
+
+/* PDF 만들기: 보고서 그림을 A4 쪽으로 나눠(섹션 사이에서 끊어요) PDF 파일로 묶어요. 외부 프로그램 없이 이 기기에서 만들어요. */
+async function toPdf() {
+  const { cv, k } = await toCanvas(1.5);
+  const node = document.getElementById("report"), top0 = node.getBoundingClientRect().top;
+  const scaleNow = node.getBoundingClientRect().height / node.offsetHeight; // 화면 축소 비율 되돌리기
+  const breaks = [...node.querySelectorAll(".sec, .word, .ft, .tp:not(:first-of-type), .lucky")].map((el) => Math.round(((el.getBoundingClientRect().top - top0) / scaleNow) * k) - 6);
+  const PW = 595.28, PH = 841.89, pageH = Math.floor((cv.width * PH) / PW);
+  const pages = []; let y = 0;
+  while (y < cv.height - 2) {
+    let end = Math.min(cv.height, y + pageH);
+    if (end < cv.height) { const b = breaks.filter((v) => v > y + pageH * 0.35 && v <= end).pop(); if (b) end = b; }
+    const pc = document.createElement("canvas"); pc.width = cv.width; pc.height = end - y;
+    const px = pc.getContext("2d"); px.fillStyle = "#fff"; px.fillRect(0, 0, pc.width, pc.height); px.drawImage(cv, 0, y, cv.width, end - y, 0, 0, cv.width, end - y);
+    const b64 = pc.toDataURL("image/jpeg", 0.9).split(",")[1];
+    pages.push({ jpg: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), w: pc.width, h: pc.height });
+    y = end;
+  }
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = (x) => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, body, stream) => { offs[n] = len; put(`${n} 0 obj\n${body}\n`); if (stream) { put("stream\n"); put(stream); put("\nendstream\n"); } put("endobj\n"); };
+  put("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`);
+  pages.forEach((p, i) => {
+    const n = 3 + i * 3, ih = (p.h * PW) / p.w;
+    const content = enc.encode(`q ${PW.toFixed(2)} 0 0 ${ih.toFixed(2)} 0 ${(PH - ih).toFixed(2)} cm /Im0 Do Q`);
+    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`);
+    obj(n + 1, `<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>`, p.jpg);
+    obj(n + 2, `<< /Length ${content.length} >>`, content);
+  });
+  const total = 3 + pages.length * 3, xref = len;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n` + offs.slice(1, total).map((o) => String(o).padStart(10, "0") + " 00000 n \n").join(""));
+  put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return { blob: new Blob(parts, { type: "application/pdf" }), pages: pages.length };
+}
+
+// 인스타·카톡·페이스북 같은 앱 안의 브라우저는 파일 내려받기가 막힐 때가 많아요
+const IN_APP = /Instagram|KAKAOTALK|FBAN|FBAV|Line\/|NAVER|DaumApps|everytimeApp/i.test(navigator.userAgent);
+function download(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function showOverlay(html) {
+  const ov = document.createElement("div"); ov.className = "ov";
+  ov.innerHTML = `<button type="button">닫기 ✕</button>${html}`;
+  ov.querySelector("button").onclick = () => ov.remove();
+  document.body.appendChild(ov);
+}
+const baseName = () => (window.__fileName || "운명노트_사주보고서.png").replace(/\.png$/, "");
+async function savePng() {
+  const b = document.getElementById("saveBtn"); b.textContent = "만드는 중…";
+  try {
+    const { cv } = await toCanvas(1.5);
+    const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
+    if (IN_APP) showOverlay(`<p>사진을 <b>꾹 눌러서</b> '이미지 저장'을 골라 주세요.</p><img src="${URL.createObjectURL(blob)}" alt="사주 보고서">`);
+    else download(blob, baseName() + ".png");
+    b.textContent = "저장됐어요 ✓";
+  } catch (e) { b.textContent = "저장 실패 · 다시 눌러 주세요"; console.error(e); }
+  setTimeout(() => (b.textContent = "🖼️ 사진으로 받기"), 4000);
+}
+async function savePdf() {
+  const b = document.getElementById("pdfBtn"); b.textContent = "만드는 중…";
+  try {
+    const { blob } = await toPdf();
+    download(blob, baseName() + ".pdf");
+    if (IN_APP) showOverlay(`<p>인스타·카톡 같은 앱 안에서는<br>PDF 저장이 안 될 수 있어요.<br>저장이 안 됐다면 닫고 <b>🖼️ 사진으로 받기</b>를 눌러 주세요.</p>`);
+    b.textContent = "저장됐어요 ✓";
+  } catch (e) { b.textContent = "저장 실패 · 사진으로 받아 주세요"; console.error(e); }
+  setTimeout(() => (b.textContent = "📄 PDF로 받기"), 4000);
+}
+document.getElementById("saveBtn").onclick = savePng;
+document.getElementById("pdfBtn").onclick = savePdf;
+// 완료 화면에서 'PDF로 받기'·'사진으로 받기'로 들어오면 바로 저장을 시작해요
+if (input && Q.get("get") === "pdf") setTimeout(savePdf, 400);
+if (input && Q.get("get") === "png") setTimeout(savePng, 400);
+</script>
+<style media="print">
+  .bar { display: none; } body { background: #fff; } .stage { padding: 0; }
+  @page { size: 720px auto; margin: 0; }
+</style>
+</body>
+</html>

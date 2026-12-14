@@ -52,6 +52,7 @@
             <label><input type="radio" name="cal" value="양력" checked><span>양력</span></label>
             <label><input type="radio" name="cal" value="음력"><span>음력</span></label>
           </div>
+          <label class="check" id="leapRow" style="display:none;margin-top:6px"><input type="checkbox" id="leap"> <span>윤달이에요</span></label>
         </div>
       </div>
       <div id="timeBox"></div>
@@ -184,6 +185,10 @@ const showProd = () => {
 };
 $("product").addEventListener("change", showProd); showProd();
 
+document.querySelectorAll("input[name=cal]").forEach((el) => el.addEventListener("change", () => {
+  $("leapRow").style.display = document.querySelector("input[name=cal]:checked").value === "음력" ? "" : "none";
+}));
+
 /* 궁금한 것 고르기 (최대 3개) */
 const TOPICS = ["💼 직장·이직", "💰 재물·돈", "🏪 사업·창업", "💕 연애·새 인연", "💍 결혼·궁합", "👪 가족·부모님",
   "🤝 인간관계", "🩺 건강", "📚 시험·공부", "🧭 진로·적성", "🏠 이사·집", "🔮 2027년 운세"];
@@ -207,7 +212,8 @@ function readForm() {
     phone: $("phone").value.replace(/[^0-9]/g, ""),
     gender: document.querySelector("input[name=gender]:checked").value,
     birth: $("birth").value,
-    calendar: document.querySelector("input[name=cal]:checked").value,
+    calendar: document.querySelector("input[name=cal]:checked").value + ($("leap").checked && document.querySelector("input[name=cal]:checked").value === "음력" ? "(윤달)" : ""),
+    leap: $("leap").checked && document.querySelector("input[name=cal]:checked").value === "음력",
     birthTime: readTime("b"),
     birthPlace: $("bPlace").value,
     concern: readConcern(),
