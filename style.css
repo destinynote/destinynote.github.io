@@ -238,6 +238,16 @@ footer .disclaim { margin-top: 14px; color: #6E7799; }
 .radio-row input { display: none; }
 .radio-row input:checked + span { color: var(--night); }
 .radio-row label:has(input:checked) { border-color: var(--gold); background: #FBF5E6; }
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 520px) { .chips { grid-template-columns: 1fr 1fr; } }
+.chips label {
+  display: flex; align-items: center; gap: 6px; border: 1.5px solid var(--line); border-radius: 12px;
+  padding: 11px 10px; cursor: pointer; font-weight: 600; font-size: 14.5px; margin: 0; user-select: none;
+}
+.chips input { display: none; }
+.chips label:has(input:checked) { border-color: var(--gold); background: #FBF5E6; color: var(--night); }
+.chips label:has(input:checked)::after { content: "✓"; margin-left: auto; color: var(--gold); font-weight: 900; }
+.chips.full label:not(:has(input:checked)) { opacity: .45; }
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; color: var(--muted); }
 .check input { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--night); }
 .order-sum { display: flex; justify-content: space-between; align-items: center; background: var(--cream); border-radius: 14px; padding: 16px 18px; margin-bottom: 20px; }
