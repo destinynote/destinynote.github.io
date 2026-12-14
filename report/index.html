@@ -337,7 +337,8 @@ function render(inp) {
       : `<p class="rl" contenteditable="true">${TY}년은 원국과 크게 부딪히는 글자가 없어, 하던 일을 차분히 이어 가기 좋아요.</p>`);
 
   // ── 10. 월별 운세표 ──
-  const months = S.monthsOfYear(TY).map((m) => ({ ...m, gs: sipG(m.gan), js: sipJ(m.ji), s: rateOf(m), dr: dayRel(m) }));
+  // 달력처럼 1월~12월로 보여 줘요 (1월은 소한~입춘 전이라 사주로는 아직 지난해 기운)
+  const months = [...S.monthsOfYear(TY - 1).slice(-1), ...S.monthsOfYear(TY).slice(0, 11)].map((m) => ({ ...m, gs: sipG(m.gan), js: sipJ(m.ji), s: rateOf(m), dr: dayRel(m) }));
   const monthTable = `<table class="mt"><tr><th>달</th><th>간지</th><th>들어오는 기운</th><th>흐름</th><th>한 줄 조언</th></tr>${months.map((m) => {
     const [mk, fg, bg] = MARK(m.s);
     const note = m.dr.some((x) => x.type === "합") ? " · 가까운 인연과 도움이 생겨요" : m.dr.some((x) => x.type === "충") ? " · 이사·관계 변동 주의" : "";
@@ -477,7 +478,7 @@ function render(inp) {
     <p class="tiny">그래프는 도움 되는 오행(${[...fav].join("·")})이 들어오는 정도를 나타낸 참고 흐름이에요. 노란 점이 지금 대운이에요.</p>
   </div>
 
-  <div class="sec"><h2><span class="n">${N()}</span>${TY}년 월별 운세 <small>(${se.text}년 · 절기 기준으로 달이 바뀌어요)</small></h2>
+  <div class="sec"><h2><span class="n">${N()}</span>${TY}년 월별 운세 <small>(${se.text}년 · 절기 기준으로 달이 바뀌어요 · 1월은 아직 ${S.yearPillar(TY - 1).text}년 기운)</small></h2>
     ${monthTable}
     <p contenteditable="true" style="margin-top:8px">${bestM.length ? `힘을 실어 볼 달은 <b>${bestM.join(", ")}</b>이에요. ` : ""}${cautionM.length ? `<b>${cautionM.join(", ")}</b>은 무리하지 말고 쉬어 가는 달로 잡아 두세요.` : "크게 흔들리는 달 없이 고른 한 해예요."}</p>
     <p class="tiny">◎ 좋음 · ○ 보통 · △ 조심 — 도움 되는 오행(${[...fav].join("·")})이 들어오는지와 배우자 자리(일지)와의 합·충을 함께 본 참고 표시예요.</p>
@@ -493,6 +494,7 @@ function render(inp) {
 
   <div class="word"><h2>✍️ 운명노트의 한마디</h2>
     <p contenteditable="true">${wordDraft}</p>
+    <p class="more" contenteditable="true">📌 본 콘텐츠는 재미와 심심풀이를 위한 참고용이며, 모든 선택은 사용자의 판단에 따릅니다.</p>
   </div>
 
   <div class="ft">${T.footer}<b>[운명노트] 당신의 운명이 노트에 적혀 있어요</b></div>`;
