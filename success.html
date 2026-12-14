@@ -26,7 +26,7 @@
         <b style="display:block;font-size:17px;margin-bottom:10px">📬 결과를 어떻게 받으실까요?</b>
         <a class="btn btn-gold btn-block" id="getPdf">📄 PDF로 받기 <small style="font-weight:600">· 지금 바로</small></a>
         <a class="btn btn-night btn-block" id="getPng" style="margin-top:8px">🖼️ 사진으로 받기 <small style="font-weight:600">· 지금 바로</small></a>
-        <button class="btn btn-block" id="getKakao" type="button" style="margin-top:8px;background:#FEE500;color:#191919">💬 카카오톡으로 받기 <small style="font-weight:600" id="kakaoWhen"></small></button>
+        <p class="tiny" style="margin:10px 0 0;text-align:center">받은 PDF·사진은 카톡으로 바로 보낼 수 있어요.</p>
         <a class="tiny" id="viewReport" style="display:block;text-align:center;margin-top:10px">보고서 먼저 화면으로 보기 →</a>
       </div>
       <ul class="summary-list" id="sumList"></ul>
@@ -50,7 +50,7 @@
 </main>
 <footer id="foot"></footer>
 <script src="config.js?v=3"></script>
-<script src="common.js?v=4"></script>
+<script src="common.js?v=5"></script>
 <script>
 const C = window.OK_CONFIG;
 const $ = (id) => document.getElementById(id);
@@ -123,20 +123,14 @@ function showDone() {
     $("copyGuide").hidden = true;
     $("copyBtn").style.display = "none";
   }
-  // 결과 받는 방법 3가지: PDF·사진은 이 기기에서 바로 만들어 저장, 카카오톡은 사장님이 오픈채팅으로 보내요
+  // 결과 받는 방법 2가지: PDF·사진 모두 이 기기에서 바로 만들어 저장 (카톡 전송은 손님이 받은 파일로 직접)
   const rep = "report/index.html?order=" + encodeURIComponent(saved.orderId);
   $("getPdf").href = rep + "&get=pdf";
   $("getPng").href = rep + "&get=png";
   $("viewReport").href = rep;
-  $("kakaoWhen").textContent = "· 3일 안에";
-  $("okSub").textContent = "아래에서 결과 받는 방법을 골라 주세요. PDF·사진은 지금 바로 받을 수 있어요.";
-  // 카카오톡을 고르기 전에는 오픈채팅 안내를 숨겨 둬요
-  $("kakaoBtn").style.display = "none"; $("autoGuide").hidden = true; $("copyGuide").hidden = true;
-  $("getKakao").onclick = () => {
-    $("kakaoBtn").style.display = "";
-    if (C.orderSheetUrl) $("autoGuide").hidden = false; else { $("copyGuide").hidden = false; $("copyBtn").style.display = ""; }
-    $("kakaoBtn").scrollIntoView({ behavior: "smooth", block: "center" });
-  };
+  $("okSub").textContent = "아래에서 결과 받는 방법을 골라 주세요. PDF·사진 모두 지금 바로 받을 수 있어요.";
+  // 오픈채팅 안내·복사 버튼은 쓰지 않아요
+  $("kakaoBtn").style.display = "none"; $("autoGuide").hidden = true; $("copyGuide").hidden = true; $("copyBtn").style.display = "none";
 }
 
 // 무료 신청: 결제 확인 없이 바로 완료

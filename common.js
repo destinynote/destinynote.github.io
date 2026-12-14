@@ -23,7 +23,7 @@
     const bar = document.createElement("div"); bar.id = "inAppBar";
     bar.style.cssText = "position:sticky;top:0;z-index:50;background:#FFF3C4;color:#5A4200;font-size:14px;line-height:1.5;padding:10px 14px;text-align:center;font-weight:700;border-bottom:1px solid #F0D98A";
     bar.innerHTML = afterApply
-      ? "📌 지금 인스타·카톡 안에서 보고 계세요. 이 안에서는 PDF·사진 저장이 막혀요.<br>결과는 <b>화면 캡처</b>로 저장하시거나, <b>카카오톡으로 받기</b>를 눌러 주세요."
+      ? "📌 지금 인스타·카톡 안에서 보고 계세요. 이 안에서는 PDF·사진 저장이 막혀요.<br>결과는 <b>화면 캡처</b>로 저장해 주세요."
       : "📌 인스타·카톡 안에서는 결과 PDF·사진 저장이 막혀요.<br>오른쪽 위 <b>⋯ 메뉴 → '다른 브라우저로 열기'</b>(인스타: '외부 브라우저에서 열기') 후 신청해 주세요.";
     document.body.prepend(bar);
   };
