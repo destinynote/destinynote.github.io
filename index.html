@@ -298,16 +298,26 @@ const BGM = (() => {
 // ── 안내 멘트: '안내 듣기'를 누르면 ① 바로, 화면을 내리면 ② 말풍선에서, ③ 마무리 인사에서 읽어 줘요 ──
 // 파일: audio/voice1.mp3, voice2.mp3, voice3.mp3, voice4.mp3(상담 고르기 제목) (없는 파일은 조용히 건너뛰어요)
 const NARR = (() => {
-  const bufs = {}, played = new Set(); let on = false, cur = null, want = -1;
+  const bufs = {}, played = new Set(); let on = false, cur = null, curIdx = -1, want = -1, pending = -1;
+  const KEEP = 1; // ② '궁금한 게 많은 얼굴이시네요?'는 스쳐 지나가도 끝까지 읽어요
   const get = (i) => (bufs[i] = bufs[i] || loadSound(`audio/voice${i + 1}.mp3?v=6`).catch(() => null));
   // 그 말풍선이 화면에 보이는 순간 바로 읽어요 (앞 멘트가 남아 있으면 멈추고 새 멘트로)
+  // 단, ②를 읽는 중이면 끊지 않고, ②가 끝난 뒤에 지금 화면의 멘트를 이어서 읽어요
   async function say(i) {
-    if (!on || played.has(i)) return; played.add(i); want = i;
+    if (!on || played.has(i)) return; played.add(i);
+    if (curIdx === KEEP && i !== KEEP) { if (pending >= 0) played.delete(pending); pending = i; return; }
+    if (want >= 0 && want !== i && want !== KEEP) played.delete(want); // 아직 못 읽은 멘트는 다시 돌아오면 읽어요
+    want = i;
     const b = await get(i); if (!b || !on || want !== i) return;
+    want = -1;
     if (cur) { const old = cur; cur = null; try { old.stop(); } catch (e) {} }
     const s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination);
-    s.onended = () => { if (cur === s) { cur = null; BGM.duck(false); } };
-    cur = s; BGM.duck(true); s.start();
+    s.onended = () => {
+      if (cur !== s) return;
+      cur = null; curIdx = -1; BGM.duck(false);
+      if (pending >= 0) { const p = pending; pending = -1; played.delete(p); say(p); }
+    };
+    cur = s; curIdx = i; BGM.duck(true); s.start();
   }
   function start() {
     unlockAudio(); if (!actx) return false;
@@ -315,7 +325,7 @@ const NARR = (() => {
     if (!BGM.on && BGM.start()) setBgmUi(true);
     say(0); return true;
   }
-  function stop() { on = false; if (cur) { const old = cur; cur = null; try { old.stop(); } catch (e) {} } BGM.duck(false); }
+  function stop() { on = false; curIdx = -1; want = -1; pending = -1; if (cur) { const old = cur; cur = null; try { old.stop(); } catch (e) {} } BGM.duck(false); }
   return { start, stop, say, get on() { return on; } };
 })();
 const bgmBtn = document.getElementById("bgmBtn");
@@ -346,7 +356,10 @@ narrBtn.addEventListener("click", () => {
 // 스치듯 지나가면 읽지 않고, 0.4초 넘게 화면에 머물 때만 읽어요
 const voiceIo = new IntersectionObserver((es) => es.forEach((e) => {
   clearTimeout(e.target._vt);
-  if (e.isIntersecting) e.target._vt = setTimeout(() => NARR.say(Number(e.target.dataset.voice)), 400);
+  if (!e.isIntersecting) return;
+  const i = Number(e.target.dataset.voice);
+  if (i === 1) NARR.say(i); // ②는 스치기만 해도 바로 읽어요
+  else e.target._vt = setTimeout(() => NARR.say(i), 400);
 }), { threshold: 0.6 });
 document.querySelectorAll("[data-voice]").forEach((el) => voiceIo.observe(el));
 // 다른 앱으로 넘어가면 잠깐 멈추고, 돌아오면 다시 재생 (배터리 절약)
