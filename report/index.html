@@ -118,6 +118,11 @@
   #report .mrow .lb { text-align: center; font-size: 12.5px; font-weight: 900; border-radius: 8px; padding: 2px 0; }
   #report .lb.g { background: #DDF3E6; color: #1B6E3F; } #report .lb.b { background: #FDE7E4; color: #A8342A; } #report .lb.y { background: #EAF1FF; color: #0B3D91; }
   #report .tip { background: #F4F8FF; border-radius: 10px; padding: 7px 10px; }
+  /* 궁합 보고서: PART 제목 띠 */
+  .part { margin: 26px 0 14px; padding: 16px 22px; border-radius: 16px; background: linear-gradient(135deg, #0B3D91, #1E63E9); color: #fff; }
+  .part span { font-size: 12px; font-weight: 800; letter-spacing: 2px; opacity: .8; }
+  .part h2 { margin: 4px 0 2px; font-size: 23px; color: #fff; }
+  .part p { margin: 0; font-size: 14px; opacity: .92; }
   /* 운명노트의 한마디 */
   #report .word { background: #0B3D91; color: #fff; border-radius: 16px; padding: 18px 20px; margin-top: 18px; }
   #report .word h2 { margin: 0 0 8px; font-size: 19px; font-weight: 900; color: #FFD45C; }
@@ -193,7 +198,8 @@ function fitToScreen() {
   fit.style.width = k < 1 ? rep.offsetWidth * k + "px" : "";
 }
 
-function render(inp) {
+// 한 사람 분량의 보고서 조각을 만들어요
+function buildPerson(inp) {
   const r = S.calculate(inp, window.LUNAR);
   const name = inp.name || "손님";
   const dg = r.pillars.day.gan, me = S.GAN_EL[dg];
@@ -402,7 +408,7 @@ function render(inp) {
     let intro = t.level ? t.intro[lvl(lv)] : healthTxt;
     if (t.love && nowD && (isSpouse(groupOf(nowD.ganSip)) || isSpouse(groupOf(nowD.jiSip)))) intro += ` 다행히 지금 <b>${nowD.text} 대운</b>(${nowD.age}세~)에는 ${spouseLB}이 들어와 있어, 인연이 들어오는 시기를 지나고 있어요.`;
     const goodTxt = good.map((x) => `<b>${mLabel(x.m)}</b>`).join(", ");
-    const short = tTitle(name).split("·").pop();
+    const short = tTitle(name).split("·").pop().replace("궁합", "결혼"); // "궁합 인연은" → "결혼 인연은"
     wordParts.push(t.love && topY.length ? `${short} 인연은 <b>${topY[0].Y}년</b> 전후로 무르익으니 조급해하지 않으셔도 돼요.`
       : `${short} 고민은 ${good.map((x) => `<b>${mLabel(x.m)}</b>`).join("·")}에 움직여 보세요.`);
     return `<div class="tp"><div class="th">${t.icon} ${tTitle(name)}</div>
@@ -421,19 +427,14 @@ function render(inp) {
     (cautionM.length ? `<b>${cautionM.slice(0, 2).join(", ")}</b>처럼 기운이 약한 달에는 쉬어 가며 나를 돌봐 주세요. ` : "") +
     `운명노트가 ${esc(name)}님의 선택을 진심으로 응원할게요.`;
 
-  // ── 궁합 (상대방 정보가 있을 때만) ──
-  let ghSec = "";
-  if (inp.partner && window.Gunghap) {
-    try { ghSec = Gunghap.section({ S, T, rA: r, rB: S.calculate(inp.partner, window.LUNAR), nameA: name, nameB: inp.partner.name || "상대", TY, monthList: months, mLabel, esc, ELC }); }
-    catch (e) { ghSec = `<div class="sec"><h2><span class="n">__N__</span>💞 두 사람 궁합</h2><p>상대방 정보를 계산하지 못했어요 (${esc(e.message)}). 생년월일을 확인해 주세요.</p></div>`; }
-  }
   const N = ((i) => () => ++i)(0);
-  document.getElementById("report").innerHTML = `
+  const birthLine = `${lunar ? `음력 ${lunar.y}년 ${lunar.leap ? "윤" : ""}${pad(lunar.m)}월 ${pad(lunar.d)}일 · ` : ""}양력 ${r.solar.y}년 ${pad(r.solar.m)}월 ${pad(r.solar.d)}일 ${timeTxt}`;
+  const html = `
   <div class="hd">
     <img class="pf" src="${window.GUIDE_IMG}" alt="운명노트">
     <div class="ttl">
       <span class="brand">[운명노트]</span>
-      <h1>${inp.partner ? "사주 · 궁합 보고서" : "나의 사주 보고서"}</h1>
+      <h1>나의 사주 보고서</h1>
       <div class="sub" contenteditable="true">${esc(name)}님이 타고난 기질과 운의 흐름</div>
       <div class="info">
         <b>이름</b><span contenteditable="true">${esc(name)}</span>
@@ -447,9 +448,7 @@ function render(inp) {
   </div>
   <div class="birthline">나의 사주는 ${lunar ? `음력 ${lunar.y}년 ${lunar.leap ? "윤" : ""}${pad(lunar.m)}월 ${pad(lunar.d)}일 · ` : ""}양력 ${r.solar.y}년 ${pad(r.solar.m)}월 ${pad(r.solar.d)}일 ${timeTxt}</div>
 
-  <div class="sec"><h2><span class="n">${N()}</span>사주 원국 <small>(사주팔자)</small></h2>${wonguk}</div>
-
-  ${ghSec ? ghSec.replace("__N__", N()) : ""}
+<!--BODY-->  <div class="sec"><h2><span class="n">${N()}</span>사주 원국 <small>(사주팔자)</small></h2>${wonguk}</div>
 
   <div class="sec"><h2><span class="n">${N()}</span>사주 분석 <small>(한눈에 보기)</small></h2>
     <div class="cards">
@@ -508,14 +507,62 @@ function render(inp) {
     <p contenteditable="true" style="margin-top:12px;font-weight:700">💙 한 줄 조언: ${oneLine}</p>
   </div>
 
-  <div class="word"><h2>✍️ 운명노트의 한마디</h2>
+<!--WORD-->  <div class="word"><h2>✍️ 운명노트의 한마디</h2>
     <p contenteditable="true">${wordDraft}</p>
     <p class="more" contenteditable="true">📌 본 콘텐츠는 재미와 심심풀이를 위한 참고용이며, 모든 선택은 사용자의 판단에 따릅니다.</p>
   </div>
 
-  <div class="ft">${T.footer}<b>[운명노트] 당신의 운명이 노트에 적혀 있어요</b></div>`;
-  document.title = `[운명노트] ${name}님 사주 보고서`;
-  window.__fileName = `운명노트_사주보고서_${name}_${new Date().toISOString().slice(0, 10)}.png`;
+<!--FT-->  <div class="ft">${T.footer}<b>[운명노트] 당신의 운명이 노트에 적혀 있어요</b></div>`;
+  const [head, rest] = html.split("<!--BODY-->"), [body, rest2] = rest.split("<!--WORD-->"), [word, ft] = rest2.split("<!--FT-->");
+  return { head, body, word, ft, wordDraft, birthLine, name, gender: inp.gender, r, months, mLabel, TY, timeTxt, il, tti: TTI[ttiIdx] };
+}
+
+// 보고서 그리기: 혼자면 개인 보고서, 상대방이 있으면 궁합 → 남자 → 여자 순서로 두 사람 보고서 전체
+function render(inp) {
+  const R = document.getElementById("report"), today = new Date().toISOString().slice(0, 10);
+  if (!inp.partner) {
+    const p = buildPerson(inp);
+    R.innerHTML = p.head + p.body + p.word + p.ft;
+    document.title = `[운명노트] ${p.name}님 사주 보고서`;
+    window.__fileName = `운명노트_사주보고서_${p.name}_${today}.png`;
+    return;
+  }
+  // 상대방 고민 풀이는 연애·결혼 쪽만 (신청자의 직장·돈 고민은 신청자 쪽에만)
+  const loveTopics = (String(inp.concern || "").match(/\[궁금한 것\]([^/]*)/) || ["", ""])[1].split(",").map((s) => s.trim()).filter((s) => /연애|결혼|궁합/.test(s));
+  const pA = buildPerson(inp);
+  const pB = buildPerson({ ...inp.partner, concern: `[궁금한 것] ${loveTopics.length ? loveTopics.join(", ") : "결혼·궁합"}` });
+  const [M, F] = pB.gender === "남" && pA.gender !== "남" ? [pB, pA] : [pA, pB];
+  let gh = "";
+  try { gh = Gunghap.section({ S, T, rA: M.r, rB: F.r, nameA: M.name, nameB: F.name, TY: M.TY, monthList: M.months, mLabel: M.mLabel, esc, ELC }).replace("__N__", "1"); }
+  catch (e) { gh = `<div class="sec"><h2>💞 두 사람 궁합</h2><p>궁합을 계산하지 못했어요 (${esc(e.message)}). 생년월일을 확인해 주세요.</p></div>`; }
+  const sx = (p) => (p.gender === "남" ? "남자" : "여자");
+  const part = (no, title, sub) => `<div class="part"><span>PART ${no}</span><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ""}</div>`;
+  R.innerHTML = `
+  <div class="hd">
+    <img class="pf" src="${window.GUIDE_IMG}" alt="운명노트">
+    <div class="ttl">
+      <span class="brand">[운명노트]</span>
+      <h1>사주 · 궁합 보고서</h1>
+      <div class="sub" contenteditable="true">${esc(M.name)}님과 ${esc(F.name)}님의 사주와 궁합</div>
+      <div class="info">
+        ${[M, F].map((p) => `<b>${sx(p)}</b><span>${esc(p.name)} · ${p.r.solar.y}.${p.r.solar.m}.${p.r.solar.d} ${p.timeTxt}</span><b></b><span>${p.tti}띠 · ${p.r.ilgan.gan}${p.r.ilgan.el}(${p.il.img})</span>`).join("")}
+      </div>
+    </div>
+  </div>
+  ${part(1, "💞 두 사람 궁합", `${esc(M.name)}님 ↔ ${esc(F.name)}님`)}
+  ${gh}
+  ${part(2, `👨 ${sx(M)} ${esc(M.name)}님의 사주`, M.birthLine)}
+  ${M.body}
+  ${part(3, `👩 ${sx(F)} ${esc(F.name)}님의 사주`, F.birthLine)}
+  ${F.body}
+  <div class="word"><h2>✍️ 운명노트의 한마디</h2>
+    <p contenteditable="true">${M.wordDraft}</p>
+    <p contenteditable="true">${F.wordDraft}</p>
+    <p class="more" contenteditable="true">📌 본 콘텐츠는 재미와 심심풀이를 위한 참고용이며, 모든 선택은 사용자의 판단에 따릅니다.</p>
+  </div>
+  ${M.ft}`;
+  document.title = `[운명노트] ${M.name}님·${F.name}님 사주·궁합 보고서`;
+  window.__fileName = `운명노트_궁합보고서_${M.name}_${F.name}_${today}.png`;
 }
 
 /* 이미지로 저장: 보고서를 그대로 그림(PNG)으로 바꿔서 내려받기 (인터넷으로 보내지 않아요) */
@@ -543,12 +590,16 @@ async function toPdf() {
   const { cv, k } = await toCanvas(1.5);
   const node = document.getElementById("report"), top0 = node.getBoundingClientRect().top;
   const scaleNow = node.getBoundingClientRect().height / node.offsetHeight; // 화면 축소 비율 되돌리기
-  const breaks = [...node.querySelectorAll(".sec, .word, .ft, .tp:not(:first-of-type), .lucky")].map((el) => Math.round(((el.getBoundingClientRect().top - top0) / scaleNow) * k) - 6);
+  const breaks = [...node.querySelectorAll(".sec, .word, .ft, .part, .tp:not(:first-of-type), .lucky")].map((el) => Math.round(((el.getBoundingClientRect().top - top0) / scaleNow) * k) - 6);
+  // 궁합 보고서: PART 2·3(남자·여자 사주)은 늘 새 쪽에서 시작해요
+  const forced = [...node.querySelectorAll(".part")].slice(1).map((el) => Math.round(((el.getBoundingClientRect().top - top0) / scaleNow) * k) - 6);
   const PW = 595.28, PH = 841.89, pageH = Math.floor((cv.width * PH) / PW);
   const pages = []; let y = 0;
   while (y < cv.height - 2) {
     let end = Math.min(cv.height, y + pageH);
-    if (end < cv.height) { const b = breaks.filter((v) => v > y + pageH * 0.35 && v <= end).pop(); if (b) end = b; }
+    const f = forced.find((v) => v > y + 10 && v <= end);
+    if (f) end = f;
+    else if (end < cv.height) { const b = breaks.filter((v) => v > y + pageH * 0.35 && v <= end).pop(); if (b) end = b; }
     const pc = document.createElement("canvas"); pc.width = cv.width; pc.height = end - y;
     const px = pc.getContext("2d"); px.fillStyle = "#fff"; px.fillRect(0, 0, pc.width, pc.height); px.drawImage(cv, 0, y, cv.width, end - y, 0, 0, cv.width, end - y);
     const b64 = pc.toDataURL("image/jpeg", 0.9).split(",")[1];
