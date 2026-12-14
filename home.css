@@ -47,12 +47,12 @@ body.home {
 .home .cover h1 em { font-style: normal; color: var(--gold-2); }
 .home .cover .hero-img {
   display: block; width: 100%; height: auto; margin-top: 0; object-fit: cover; background: #0B1636;
-  aspect-ratio: 2 / 3; object-position: 50% 0%; /* 머리끝부터 보이게 위쪽 기준 */
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 4%, #000 80%, transparent 100%);
-          mask-image: linear-gradient(180deg, transparent 0%, #000 4%, #000 80%, transparent 100%);
+  aspect-ratio: 9 / 16; object-position: 50% 0%; /* 전신(머리~발끝)이 다 보이게 세로 영상 그대로 */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 4%, #000 92%, transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0%, #000 4%, #000 92%, transparent 100%);
 }
 .home .cover .tag {
-  position: relative; z-index: 2; display: inline-block; margin-top: -84px;
+  position: relative; z-index: 2; display: inline-block; margin-top: -40px;
   background: rgba(7, 14, 36, .78); border: 1px solid rgba(227, 199, 126, .45);
   padding: 8px 16px; border-radius: 999px; font-size: 14px;
 }
