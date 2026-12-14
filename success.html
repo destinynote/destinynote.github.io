@@ -23,9 +23,14 @@
       <h1>신청해 주셔서 고마워요!</h1>
       <p class="sub" id="okSub"></p>
       <ul class="summary-list" id="sumList"></ul>
-      <p class="tiny">아래 버튼으로 신청 내용을 복사한 뒤, 카카오톡 오픈채팅에 붙여 넣어 보내 주세요. 그러면 바로 상담을 시작해요.</p>
+      <div id="autoGuide" hidden style="background:#FBF5E6;border:1.5px solid var(--gold);border-radius:14px;padding:14px 16px;margin-top:16px;text-align:left">
+        <b>✅ 신청 내용은 자동으로 전달됐어요.</b>
+        <p class="tiny" style="margin:6px 0 0">아래 버튼으로 카카오톡 오픈채팅방에 <b>입장만</b> 해 주세요. 따로 말씀 안 하셔도 돼요.<br>
+        입장할 때 별명을 꼭 <b id="nickTxt"></b> 로 해 주세요. 이 별명으로 손님을 찾아 결과를 보내 드려요.</p>
+      </div>
+      <p class="tiny" id="copyGuide">아래 버튼으로 신청 내용을 복사한 뒤, 카카오톡 오픈채팅에 붙여 넣어 보내 주세요. 그러면 바로 상담을 시작해요.</p>
       <button class="btn btn-night btn-block" id="copyBtn" style="margin-top:14px">신청 내용 복사하기</button>
-      <a class="btn btn-gold btn-block" id="kakaoBtn" style="margin-top:10px" target="_blank" rel="noopener">카카오톡 오픈채팅 열기</a>
+      <a class="btn btn-gold btn-block" id="kakaoBtn" style="margin-top:10px" target="_blank" rel="noopener">카카오톡으로 결과 받기 (오픈채팅 입장)</a>
       <a class="btn btn-block" href="index.html" style="margin-top:6px;color:var(--muted)">처음으로</a>
     </div>
     <div class="card" id="badCard" hidden>
@@ -37,8 +42,8 @@
   </div>
 </main>
 <footer id="foot"></footer>
-<script src="config.js"></script>
-<script src="common.js"></script>
+<script src="config.js?v=2"></script>
+<script src="common.js?v=2"></script>
 <script>
 const C = window.OK_CONFIG;
 const $ = (id) => document.getElementById(id);
@@ -100,6 +105,19 @@ function showDone() {
     catch { prompt("아래 내용을 복사해 주세요", text); }
   };
   $("kakaoBtn").href = C.kakaoOpenChat;
+  // 시트 연결이 켜져 있으면: 결제 완료를 시트에 알리고, 손님에겐 '입장만 + 별명' 안내
+  if (C.orderSheetUrl) {
+    const nick = saved.kakaoNick || okNick(saved);
+    if (!saved.sentPaid) {
+      okSendOrder({ type: "paid", orderId: saved.orderId, method: saved.method || "" });
+      saved.sentPaid = true; localStorage.setItem("oksaju_order_" + orderId, JSON.stringify(saved));
+    }
+    $("nickTxt").textContent = nick;
+    $("autoGuide").hidden = false;
+    $("copyGuide").hidden = true;
+    $("copyBtn").style.display = "none";
+    $("okSub").textContent = `${C.deliveryTime} 카카오톡 오픈채팅방으로 사주 보고서를 보내 드려요.`;
+  }
 }
 
 confirmPayment();

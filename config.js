@@ -18,7 +18,12 @@ window.OK_CONFIG = {
   paymentServer: "http://localhost:8787",
 
   // 카카오톡 오픈채팅 주소 (결제 후 상담 안내에 쓰여요)
-  kakaoOpenChat: "https://open.kakao.com/",
+  kakaoOpenChat: "https://open.kakao.com/o/sa307n1i",
+
+  // 신청 내용을 받을 구글 시트 주소 (Apps Script 웹 앱 주소, https://script.google.com/macros/s/…/exec)
+  // 비어 있으면: 손님이 신청 내용을 복사해서 오픈채팅으로 보내는 방식
+  // 넣으면: 신청 내용이 시트로 자동으로 오고, 손님은 오픈채팅에 입장만 하면 돼요
+  orderSheetUrl: "https://script.google.com/macros/s/AKfycbxcxR88SfIahOa4zJxKuYs45vBDDAt_OCKNCv9efmJ4wd3yZtVWsyU3Aycl1UQ7cUOm/exec",
 
   // 인스타그램 주소
   instagram: "https://www.instagram.com/",

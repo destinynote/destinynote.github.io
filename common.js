@@ -4,6 +4,18 @@
   const won = (n) => n.toLocaleString("ko-KR") + "원";
   window.okWon = won;
   window.okProduct = (id) => C.products.find((p) => p.id === id);
+  // 카톡 별명: 이름 + 휴대폰 뒤 4자리 (오픈채팅에서 손님을 알아보는 용도)
+  window.okNick = (o) => `${(o.name || "").replace(/\s/g, "")}${(o.phone || "").slice(-4)}`;
+  // 신청 내용을 사장님 구글 시트로 보내기 (주소가 비어 있으면 아무것도 안 해요)
+  window.okSendOrder = (payload) => {
+    if (!C.orderSheetUrl) return false;
+    const body = JSON.stringify(payload);
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(C.orderSheetUrl, new Blob([body], { type: "text/plain" }))) return true;
+    } catch (e) {}
+    fetch(C.orderSheetUrl, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body }).catch(() => {});
+    return true;
+  };
 
   const top = document.getElementById("top");
   if (top) {
