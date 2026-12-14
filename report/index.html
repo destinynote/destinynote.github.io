@@ -598,12 +598,47 @@ async function toPdf() {
   // 궁합 보고서: PART 2·3(남자·여자 사주)은 늘 새 쪽에서 시작해요
   const forced = [...node.querySelectorAll(".part")].slice(1).map((el) => Math.round(((el.getBoundingClientRect().top - top0) / scaleNow) * k) - 6);
   const PW = 595.28, PH = 841.89, pageH = Math.floor((cv.width * PH) / PW);
+  // 휴대폰은 그림 속 글자 간격이 화면과 조금 달라서, 화면에서 잰 위치만 믿으면 글자 중간이 잘려요.
+  // 그래서 다 그린 그림을 직접 보고 '한 줄 전체가 흰색인 빈 틈'에서만 잘라요.
+  const cx0 = cv.getContext("2d"), W = cv.width, pad = Math.round(W * 0.06);
+  const rowKind = (r) => { // 2: 가로 전체가 흰색(카드 사이) · 1: 카드 안쪽만 흰색(줄 사이) · 0: 글자·그림이 있음
+    const d = cx0.getImageData(0, r, W, 1).data; let inner = true;
+    for (let x = 0; x < W; x++) {
+      const i = x * 4; if (d[i] > 244 && d[i + 1] > 244 && d[i + 2] > 244) continue;
+      if (x >= pad && x < W - pad) return 0;
+      inner = false;
+    }
+    return inner ? 2 : 1;
+  };
+  const gap = (from, to, kind, need) => { // from→to 방향(위로)으로 훑어 흰 틈 가운데를 찾아요
+    let run = 0;
+    for (let r = from; r >= to; r--) {
+      if (rowKind(r) < kind) { run = 0; continue; }
+      if (++run < need) continue;
+      const bottom = r + run - 1; let s = r;
+      while (s > to && rowKind(s - 1) >= kind) s--;
+      return Math.round((s + bottom) / 2);
+    }
+    return null;
+  };
+  const snapNear = (v) => { // PART 시작 위치 근처(위아래)의 흰 틈으로 맞춰요
+    for (let dlt = 0; dlt < 260; dlt += 4) for (const c of [v - dlt, v + dlt]) if (c > 0 && c < cv.height && rowKind(c) === 2) { let s = c, e = c; while (s > 0 && rowKind(s - 1) === 2) s--; while (e < cv.height - 1 && rowKind(e + 1) === 2) e++; if (e - s >= 6) return Math.round((s + e) / 2); }
+    return v;
+  };
+  const forcedSnap = forced.map(snapNear);
   const pages = []; let y = 0;
   while (y < cv.height - 2) {
     let end = Math.min(cv.height, y + pageH);
-    const f = forced.find((v) => v > y + 10 && v <= end);
+    const f = forcedSnap.find((v) => v > y + 10 && v <= end);
     if (f) end = f;
-    else if (end < cv.height) { const b = breaks.filter((v) => v > y + pageH * 0.35 && v <= end).pop(); if (b) end = b; }
+    else if (end < cv.height) {
+      const at = (p) => y + Math.round(pageH * p);
+      end = gap(end - 1, at(0.6), 2, 8)   // 1순위: 쪽의 60% 아래에서 카드와 카드 사이
+         ?? gap(end - 1, at(0.6), 1, 14)  // 2순위: 카드 안 작은 상자 사이 (빈 공간이 너무 커지지 않게)
+         ?? gap(end - 1, at(0.35), 2, 8)  // 3순위: 조금 위의 카드 사이
+         ?? gap(end - 1, at(0.35), 1, 6)  // 4순위: 글줄 사이
+         ?? end;
+    }
     const pc = document.createElement("canvas"); pc.width = cv.width; pc.height = end - y;
     const px = pc.getContext("2d"); px.fillStyle = "#fff"; px.fillRect(0, 0, pc.width, pc.height); px.drawImage(cv, 0, y, cv.width, end - y, 0, 0, cv.width, end - y);
     const b64 = pc.toDataURL("image/jpeg", 0.9).split(",")[1];
