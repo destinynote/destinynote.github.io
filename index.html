@@ -33,13 +33,13 @@
     <video class="hero-img" src="images/hero.mp4?v=3" poster="images/hero_poster.webp"
            autoplay muted loop playsinline preload="auto" width="720" height="1280"
            aria-label="운명노트를 펼쳐 든 안내자"></video>
-    <div class="tag">📖 <b>운명노트</b>, 제가 읽어 드릴게요</div>
+    <button type="button" class="tag narr-btn" id="narrBtn" aria-pressed="false"><span class="ico">🔊</span> <b>안내 듣기</b> · 제가 읽어 드릴게요</button>
   </section>
 
   <!-- 2. 안내자 이야기 -->
   <section class="story">
     <div class="talk reveal"><div class="face"></div><div class="bubble">어서 오세요.<br>당신의 운명이 <b>노트에 적혀 있어요.</b></div></div>
-    <div class="talk reveal"><div class="face hide"></div><div class="bubble">음… 궁금한 게 많은 얼굴이시네요?</div></div>
+    <div class="talk reveal" data-voice="1"><div class="face hide"></div><div class="bubble">음… 궁금한 게 많은 얼굴이시네요?</div></div>
     <div class="sound-spot" data-sound="flip" aria-hidden="true"></div>
     <div class="talk reveal"><div class="face"></div><div class="bubble">그 사람 마음이 <b>나보다 큰지</b>,<br>올해 <b>돈이 들어오는 달</b>은 언제인지,<br>지금 <b>움직여도 되는지</b>까지요.</div></div>
     <div class="talk reveal"><div class="face hide"></div><div class="bubble">이 노트에는 태어난 날과 시간에 담긴<br>기운이 전부 적혀 있거든요.</div></div>
@@ -179,7 +179,7 @@
              muted loop playsinline preload="metadata" width="720" height="540"
              aria-label="기록관이 운명노트를 품에 안고 미소 지으며 인사하는 장면"></video>
     </figure>
-    <div class="talk reveal"><div class="face"></div><div class="bubble">당신의 페이지는 아직 펼쳐지지 않았어요.<br>준비되시면 언제든 찾아와 주세요.<br><b>기다리고 있을게요.</b></div></div>
+    <div class="talk reveal" data-voice="2"><div class="face"></div><div class="bubble">당신의 페이지는 아직 펼쳐지지 않았어요.<br>준비되시면 언제든 찾아와 주세요.<br><b>기다리고 있을게요.</b></div></div>
     <a class="btn btn-line btn-block reveal" href="#plans">상담 다시 보러 가기</a>
   </section>
 
@@ -261,130 +261,61 @@ function playSparkle() {
   });
   return true;
 }
-// ── 배경음: 밤하늘 같은 잔잔한 음악 (파일 없이 브라우저에서 만들어요) ──
-// 처음에는 꺼져 있고, 위쪽 '음악' 버튼을 누르면 켜져요.
+// ── 배경음: 수노로 만든 웅장하고 신비로운 곡 (audio/bgm.mp3, 끝과 처음이 이어지게 다듬어 끊김 없이 반복) ──
+// 처음에는 꺼져 있고, 위쪽 '음악' 버튼이나 '안내 듣기' 버튼을 누르면 켜져요.
+const decodeAudio = (ab) => new Promise((res, rej) => actx.decodeAudioData(ab, res, rej)); // 옛 아이폰도 되는 방식
+const loadSound = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(decodeAudio);
 const BGM = (() => {
-  let master = null, verb = null, echo = null, droneNodes = [], timer = null, chimeTimer = null, on = false, step = 0;
-  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  const pick = (a) => a[Math.floor(Math.random() * a.length)];
-  // D단조 분위기의 신비로운 화음 8개 (한 바퀴 약 1분 40초), 돌 때마다 조금씩 다르게 울려요
-  // Dm9 → B♭maj7(#11) → Gm9 → A7sus4 → Fmaj9 → E♭maj7(#11) → Cm9 → Dsus2
-  const CHORDS = [
-    [38, 50, 53, 57, 60, 64], [34, 46, 50, 53, 57, 64], [31, 50, 53, 57, 58, 62], [33, 50, 52, 55, 57, 62],
-    [29, 48, 52, 55, 57, 67], [27, 46, 50, 55, 57, 62], [36, 51, 55, 58, 62, 67], [38, 50, 52, 57, 62, 69],
-  ];
-  const BELL = [74, 76, 77, 79, 81, 84, 86, 88, 89, 93]; // 높은 종소리 (D 도리안)
-  const LEN = 12;  // 화음 하나 12초
-  const FADE = 5;  // 앞뒤 화음이 5초씩 겹쳐요
-  // 큰 성당 같은 긴 울림 (4.5초)
-  function makeVerb() {
-    const sec = 4.5, len = Math.floor(actx.sampleRate * sec);
-    const ir = actx.createBuffer(2, len, actx.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = ir.getChannelData(ch);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
-    }
-    const c = actx.createConvolver(); c.buffer = ir; return c;
-  }
-  function setup() {
-    master = actx.createGain(); master.gain.value = 0.0001; master.connect(actx.destination);
-    verb = makeVerb();
-    const wet = actx.createGain(); wet.gain.value = 0.9; verb.connect(wet).connect(master);
-    echo = actx.createDelay(2); echo.delayTime.value = 0.62;
-    const fb = actx.createGain(); fb.gain.value = 0.42;
-    const ew = actx.createGain(); ew.gain.value = 0.35;
-    echo.connect(fb).connect(echo); echo.connect(ew).connect(master); ew.connect(verb);
-  }
-  // 깊고 낮게 깔리는 소리 (D와 A), 필터가 아주 천천히 열렸다 닫혀요
-  function droneOn() {
+  let buf = null, loading = null, src = null, gain = null, on = false, level = 0.55;
+  const ramp = (to, sec) => {
     const t = actx.currentTime;
-    const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 320; lp.Q.value = 2;
-    const lfo = actx.createOscillator(); lfo.frequency.value = 0.04; // 25초에 한 번
-    const lfoAmt = actx.createGain(); lfoAmt.gain.value = 180; lfo.connect(lfoAmt).connect(lp.frequency);
-    const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 6);
-    lp.connect(g); g.connect(master); g.connect(verb);
-    const oscs = [[26, 0, "sine", 0.6], [38, -6, "sawtooth", 0.12], [38, 7, "sawtooth", 0.12], [45, 3, "triangle", 0.18]].map(([m, det, type, v]) => {
-      const o = actx.createOscillator(); o.type = type; o.frequency.value = hz(m); o.detune.value = det;
-      const vg = actx.createGain(); vg.gain.value = v; o.connect(vg).connect(lp); o.start(t); return o;
-    });
-    lfo.start(t);
-    droneNodes = [g, lfo, ...oscs];
-  }
-  function droneOff() {
-    if (!droneNodes.length) return;
-    const [g, ...rest] = droneNodes, t = actx.currentTime;
-    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 2);
-    rest.forEach((o) => o.stop(t + 2.1)); droneNodes = [];
-  }
-  function pad() {
-    const t = actx.currentTime + 0.05;
-    const notes = CHORDS[step++ % CHORDS.length];
-    const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.6;
-    lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1400, t + LEN * 0.6); // 천천히 밝아졌다가
-    lp.frequency.linearRampToValueAtTime(600, t + LEN + FADE);                                     // 다시 어두워져요
-    const g = actx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.2, t + FADE);
-    g.gain.setValueAtTime(0.2, t + LEN);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + LEN + FADE);
-    lp.connect(g); g.connect(master); g.connect(verb);
-    notes.forEach((m, i) => [-7, 0, 7].forEach((cents) => {
-      const o = actx.createOscillator(); o.type = i === 0 ? "sine" : (cents === 0 ? "sine" : "triangle");
-      o.frequency.value = hz(m); o.detune.value = cents + (Math.random() * 4 - 2);
-      const v = actx.createGain(); v.gain.value = (i === 0 ? 0.45 : 0.16) / notes.length;
-      o.connect(v).connect(lp); o.start(t); o.stop(t + LEN + FADE + 0.2);
-    }));
-    // 아주 높은 곳에서 반짝이는 소리 (화음 위에 살짝)
-    const top = notes[notes.length - 1] + 24;
-    const sh = actx.createOscillator(); sh.type = "sine"; sh.frequency.value = hz(top);
-    const trem = actx.createOscillator(); trem.frequency.value = 0.3 + Math.random() * 0.3;
-    const sg = actx.createGain(); sg.gain.value = 0;
-    const tg = actx.createGain(); tg.gain.value = 0.012; trem.connect(tg).connect(sg.gain);
-    sh.connect(sg); sg.connect(verb);
-    sh.start(t + 2); trem.start(t + 2); sh.stop(t + LEN + FADE); trem.stop(t + LEN + FADE);
-  }
-  function bell(at, m, vol) {
-    const o = actx.createOscillator(); o.type = "sine"; o.frequency.value = hz(m);
-    const o2 = actx.createOscillator(); o2.type = "sine"; o2.frequency.value = hz(m) * 2.76; // 종 특유의 맑은 겹소리
-    const g = actx.createGain(), g2 = actx.createGain();
-    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 3.5);
-    g2.gain.setValueAtTime(0.0001, at); g2.gain.exponentialRampToValueAtTime(vol * 0.25, at + 0.005); g2.gain.exponentialRampToValueAtTime(0.0001, at + 1.2);
-    o.connect(g); o2.connect(g2); [g, g2].forEach((x) => { x.connect(master); x.connect(echo); x.connect(verb); });
-    o.start(at); o2.start(at); o.stop(at + 3.6); o2.stop(at + 1.3);
-  }
-  // 종소리: 가끔 한 음, 가끔 2~4음짜리 짧은 가락
-  function chime() {
-    if (!on) return;
-    const t = actx.currentTime + 0.02;
-    if (Math.random() < 0.45) {
-      let i = Math.floor(Math.random() * (BELL.length - 4));
-      const n = 2 + Math.floor(Math.random() * 3);
-      for (let k = 0; k < n; k++) { bell(t + k * 0.55, BELL[i], 0.04); i += pick([1, 1, 2, -1]); i = Math.max(0, Math.min(BELL.length - 1, i)); }
-    } else bell(t, pick(BELL), 0.045);
-    chimeTimer = setTimeout(chime, 4000 + Math.random() * 7000); // 4~11초마다
-  }
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), t);
+    gain.gain.exponentialRampToValueAtTime(Math.max(to, 0.0001), t + sec);
+  };
   function start() {
     unlockAudio(); if (!actx) return false;
-    if (!master) setup();
+    if (!gain) { gain = actx.createGain(); gain.gain.value = 0.0001; gain.connect(actx.destination); }
     on = true;
-    master.gain.cancelScheduledValues(actx.currentTime);
-    master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
-    master.gain.exponentialRampToValueAtTime(0.55, actx.currentTime + 4); // 4초에 걸쳐 살살 켜져요
-    droneOn();
-    pad(); timer = setInterval(pad, LEN * 1000);
-    chimeTimer = setTimeout(chime, 3000);
+    loading = loading || loadSound("audio/bgm.mp3?v=1").then((b) => (buf = b));
+    loading.then(() => {
+      if (!on || src) return;
+      src = actx.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(gain); src.start();
+      ramp(level, 3); // 3초에 걸쳐 살살 켜져요
+    }).catch(() => { on = false; loading = null; setBgmUi(false); });
     return true;
   }
   function stop() {
-    on = false; clearInterval(timer); clearTimeout(chimeTimer); droneOff();
-    if (master) {
-      master.gain.cancelScheduledValues(actx.currentTime);
-      master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
-      master.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 1.2); // 1.2초에 걸쳐 꺼져요
-    }
+    on = false; if (!gain) return;
+    ramp(0.0001, 1.2); // 1.2초에 걸쳐 꺼져요
+    const s = src; src = null; if (s) s.stop(actx.currentTime + 1.3);
   }
-  return { start, stop, get on() { return on; } };
+  // 안내 멘트가 나오는 동안 음악을 살짝 낮춰요
+  function duck(down) { level = down ? 0.22 : 0.55; if (on && src) ramp(level, down ? 0.5 : 1.5); }
+  return { start, stop, duck, get on() { return on; } };
+})();
+
+// ── 안내 멘트: '안내 듣기'를 누르면 ① 바로, 화면을 내리면 ② 말풍선에서, ③ 마무리 인사에서 읽어 줘요 ──
+// 파일: audio/voice1.mp3, voice2.mp3, voice3.mp3 (없는 파일은 조용히 건너뛰어요)
+const NARR = (() => {
+  const bufs = {}, played = new Set(); let on = false, cur = null;
+  const get = (i) => (bufs[i] = bufs[i] || loadSound(`audio/voice${i + 1}.mp3?v=3`).catch(() => null));
+  async function say(i) {
+    if (!on || played.has(i)) return; played.add(i);
+    const b = await get(i); if (!b || !on) return;
+    if (cur) try { cur.stop(); } catch (e) {}
+    const s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination);
+    s.onended = () => { if (cur === s) { cur = null; BGM.duck(false); } };
+    cur = s; BGM.duck(true); s.start();
+  }
+  function start() {
+    unlockAudio(); if (!actx) return false;
+    on = true; played.clear(); [0, 1, 2].forEach(get);
+    if (!BGM.on && BGM.start()) setBgmUi(true);
+    say(0); return true;
+  }
+  function stop() { on = false; if (cur) { try { cur.stop(); } catch (e) {} cur = null; } BGM.duck(false); }
+  return { start, stop, say, get on() { return on; } };
 })();
 const bgmBtn = document.getElementById("bgmBtn");
 function setBgmUi(isOn) {
@@ -396,6 +327,19 @@ bgmBtn.addEventListener("click", () => {
   if (BGM.on) { BGM.stop(); setBgmUi(false); }
   else if (BGM.start()) setBgmUi(true);
 });
+// 안내 듣기 버튼
+const narrBtn = document.getElementById("narrBtn");
+function setNarrUi(isOn) {
+  narrBtn.setAttribute("aria-pressed", String(isOn));
+  narrBtn.innerHTML = isOn ? '<span class="ico">🔊</span> <b>안내 끄기</b> · 다시 누르면 멈춰요' : '<span class="ico">🔊</span> <b>안내 듣기</b> · 제가 읽어 드릴게요';
+}
+narrBtn.addEventListener("click", () => {
+  if (NARR.on) { NARR.stop(); setNarrUi(false); }
+  else if (NARR.start()) setNarrUi(true);
+});
+// 화면을 내려 말풍선(②)·마무리 인사(③)에 닿으면 이어서 읽어요
+const voiceIo = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) NARR.say(Number(e.target.dataset.voice)); }), { threshold: 0.6 });
+document.querySelectorAll("[data-voice]").forEach((el) => voiceIo.observe(el));
 // 다른 앱으로 넘어가면 잠깐 멈추고, 돌아오면 다시 재생 (배터리 절약)
 let bgmPausedByHide = false;
 document.addEventListener("visibilitychange", () => {

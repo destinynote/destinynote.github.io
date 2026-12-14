@@ -57,6 +57,11 @@ body.home {
   padding: 8px 16px; border-radius: 999px; font-size: 14px;
 }
 .home .cover .tag b { color: var(--gold-2); }
+/* 안내 듣기 버튼 (첫 화면 가운데 아래) */
+.home .cover .narr-btn { font: inherit; font-size: 15px; color: #fff; cursor: pointer; padding: 11px 20px; box-shadow: 0 0 0 0 rgba(227,199,126,.55); animation: narrGlow 2.4s ease-in-out infinite; }
+.home .cover .narr-btn[aria-pressed="true"] { animation: none; background: rgba(201,162,74,.28); border-color: var(--gold-2); }
+.home .cover .narr-btn[aria-pressed="true"] .ico { display: inline-block; animation: bgmPulse 1.2s ease-in-out infinite; }
+@keyframes narrGlow { 50% { box-shadow: 0 0 0 8px rgba(227,199,126,0); border-color: var(--gold-2); } }
 
 /* 이야기 (말풍선) */
 .home .story { padding: 56px 22px 10px; }
