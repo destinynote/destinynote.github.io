@@ -18,8 +18,8 @@
     <a class="logo" href="index.html"><span class="mark">運</span><span id="brand"></span></a>
     <div class="top-right">
       <a class="link" href="#fortune">무료 오늘의 운세</a>
-      <button type="button" class="bgm-btn" id="bgmBtn" aria-pressed="false" aria-label="배경음 켜기">
-        <span class="ico">🔇</span><span class="txt">음악</span>
+      <button type="button" class="bgm-btn" id="bgmBtn" aria-pressed="false" aria-label="음악과 안내 멘트 켜기">
+        <span class="ico">🔇</span><span class="txt">소리</span>
       </button>
     </div>
   </header>
@@ -331,26 +331,30 @@ const NARR = (() => {
 const bgmBtn = document.getElementById("bgmBtn");
 function setBgmUi(isOn) {
   bgmBtn.setAttribute("aria-pressed", String(isOn));
-  bgmBtn.setAttribute("aria-label", isOn ? "배경음 끄기" : "배경음 켜기");
+  bgmBtn.setAttribute("aria-label", isOn ? "음악과 안내 멘트 끄기" : "음악과 안내 멘트 켜기");
   bgmBtn.querySelector(".ico").textContent = isOn ? "🔊" : "🔇";
 }
-bgmBtn.addEventListener("click", () => {
-  if (BGM.on) { BGM.stop(); setBgmUi(false); }
-  else if (BGM.start()) setBgmUi(true);
-});
 // 안내 듣기 버튼
 const narrBtn = document.getElementById("narrBtn");
 function setNarrUi(isOn) {
   narrBtn.setAttribute("aria-pressed", String(isOn));
   narrBtn.innerHTML = isOn ? '<span class="ico">🔊</span> <b>안내 끄기</b> · 다시 누르면 멈춰요' : '<span class="ico">🔊</span> <b>안내 듣기</b> · 제가 읽어 드릴게요';
 }
+function narrOn() {
+  if (!NARR.start()) return false;
+  setNarrUi(true);
+  // 이미 화면에 보이는 말풍선이 있으면 그 멘트도 바로 읽도록 다시 살펴봐요
+  document.querySelectorAll("[data-voice]").forEach((el) => { voiceIo.unobserve(el); voiceIo.observe(el); });
+  return true;
+}
+// 위쪽 '음악' 버튼: 켜면 음악과 안내 멘트가 함께 나와요 (폰에서는 안내 듣기 버튼이 첫 화면 아래에 있어서)
+bgmBtn.addEventListener("click", () => {
+  if (BGM.on || NARR.on) { BGM.stop(); setBgmUi(false); NARR.stop(); setNarrUi(false); }
+  else narrOn();
+});
 narrBtn.addEventListener("click", () => {
   if (NARR.on) { NARR.stop(); setNarrUi(false); }
-  else if (NARR.start()) {
-    setNarrUi(true);
-    // 이미 화면에 보이는 말풍선이 있으면 그 멘트도 바로 읽도록 다시 살펴봐요
-    document.querySelectorAll("[data-voice]").forEach((el) => { voiceIo.unobserve(el); voiceIo.observe(el); });
-  }
+  else narrOn();
 });
 // 화면을 내려 말풍선(②)·마무리 인사(③)에 닿으면 이어서 읽어요
 // 스치듯 지나가면 읽지 않고, 0.4초 넘게 화면에 머물 때만 읽어요
