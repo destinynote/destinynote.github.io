@@ -299,7 +299,7 @@ const BGM = (() => {
 // 파일: audio/voice1.mp3, voice2.mp3, voice3.mp3, voice4.mp3(상담 고르기 제목) (없는 파일은 조용히 건너뛰어요)
 const NARR = (() => {
   const bufs = {}, played = new Set(); let on = false, cur = null, want = -1;
-  const get = (i) => (bufs[i] = bufs[i] || loadSound(`audio/voice${i + 1}.mp3?v=5`).catch(() => null));
+  const get = (i) => (bufs[i] = bufs[i] || loadSound(`audio/voice${i + 1}.mp3?v=6`).catch(() => null));
   // 그 말풍선이 화면에 보이는 순간 바로 읽어요 (앞 멘트가 남아 있으면 멈추고 새 멘트로)
   async function say(i) {
     if (!on || played.has(i)) return; played.add(i); want = i;
