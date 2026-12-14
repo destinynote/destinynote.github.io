@@ -139,6 +139,7 @@
 <script src="lunar-data.js"></script>
 <script src="saju.js"></script>
 <script src="report-text.js"></script>
+<script src="gunghap.js"></script>
 <script src="guide-img.js"></script>
 <script>
 const T = window.REPORT_TEXT, S = window.Saju;
@@ -170,6 +171,7 @@ function orderToInput(o) {
     lunar: String(o.calendar || "").startsWith("음력"), leap: !!o.leap,
     lon: pl ? (pl[1] === null ? "" : String(pl[1])) : "126.98", dst: "auto", jasi: "next",
     name: o.name || "", concern: o.concern || "",
+    partner: o.partner ? orderToInput(o.partner) : null, // 궁합 상품: 상대방
   };
 }
 let input = null;
@@ -419,13 +421,19 @@ function render(inp) {
     (cautionM.length ? `<b>${cautionM.slice(0, 2).join(", ")}</b>처럼 기운이 약한 달에는 쉬어 가며 나를 돌봐 주세요. ` : "") +
     `운명노트가 ${esc(name)}님의 선택을 진심으로 응원할게요.`;
 
+  // ── 궁합 (상대방 정보가 있을 때만) ──
+  let ghSec = "";
+  if (inp.partner && window.Gunghap) {
+    try { ghSec = Gunghap.section({ S, T, rA: r, rB: S.calculate(inp.partner, window.LUNAR), nameA: name, nameB: inp.partner.name || "상대", TY, monthList: months, mLabel, esc, ELC }); }
+    catch (e) { ghSec = `<div class="sec"><h2><span class="n">__N__</span>💞 두 사람 궁합</h2><p>상대방 정보를 계산하지 못했어요 (${esc(e.message)}). 생년월일을 확인해 주세요.</p></div>`; }
+  }
   const N = ((i) => () => ++i)(0);
   document.getElementById("report").innerHTML = `
   <div class="hd">
     <img class="pf" src="${window.GUIDE_IMG}" alt="운명노트">
     <div class="ttl">
       <span class="brand">[운명노트]</span>
-      <h1>나의 사주 보고서</h1>
+      <h1>${inp.partner ? "사주 · 궁합 보고서" : "나의 사주 보고서"}</h1>
       <div class="sub" contenteditable="true">${esc(name)}님이 타고난 기질과 운의 흐름</div>
       <div class="info">
         <b>이름</b><span contenteditable="true">${esc(name)}</span>
@@ -440,6 +448,8 @@ function render(inp) {
   <div class="birthline">나의 사주는 ${lunar ? `음력 ${lunar.y}년 ${lunar.leap ? "윤" : ""}${pad(lunar.m)}월 ${pad(lunar.d)}일 · ` : ""}양력 ${r.solar.y}년 ${pad(r.solar.m)}월 ${pad(r.solar.d)}일 ${timeTxt}</div>
 
   <div class="sec"><h2><span class="n">${N()}</span>사주 원국 <small>(사주팔자)</small></h2>${wonguk}</div>
+
+  ${ghSec ? ghSec.replace("__N__", N()) : ""}
 
   <div class="sec"><h2><span class="n">${N()}</span>사주 분석 <small>(한눈에 보기)</small></h2>
     <div class="cards">
