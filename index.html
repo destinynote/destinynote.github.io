@@ -122,7 +122,7 @@
   <!-- 5. 상담 상품 -->
   <div class="h-sec" id="plans">
     <div class="label">CONSULTING</div>
-    <h2>어떤 페이지를<br>펼쳐 볼까요?</h2>
+    <h2 data-voice="3">어떤 페이지를<br>펼쳐 볼까요?</h2>
     <p>모든 상담은 기록관이 1:1로 직접 읽어 드려요.</p>
   </div>
   <figure class="story-clip offer-clip reveal">
@@ -296,25 +296,31 @@ const BGM = (() => {
 })();
 
 // ── 안내 멘트: '안내 듣기'를 누르면 ① 바로, 화면을 내리면 ② 말풍선에서, ③ 마무리 인사에서 읽어 줘요 ──
-// 파일: audio/voice1.mp3, voice2.mp3, voice3.mp3 (없는 파일은 조용히 건너뛰어요)
+// 파일: audio/voice1.mp3, voice2.mp3, voice3.mp3, voice4.mp3(상담 고르기 제목) (없는 파일은 조용히 건너뛰어요)
 const NARR = (() => {
-  const bufs = {}, played = new Set(); let on = false, cur = null;
-  const get = (i) => (bufs[i] = bufs[i] || loadSound(`audio/voice${i + 1}.mp3?v=3`).catch(() => null));
-  async function say(i) {
+  const bufs = {}, played = new Set(); let on = false, cur = null, chain = Promise.resolve();
+  const get = (i) => (bufs[i] = bufs[i] || loadSound(`audio/voice${i + 1}.mp3?v=4`).catch(() => null));
+  // 앞 멘트가 끝난 뒤에 다음 멘트를 이어서 읽어요 (화면을 빨리 내려도 끊기지 않게)
+  function playOne(b) {
+    return new Promise((done) => {
+      if (!b || !on) return done();
+      const s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination);
+      s.onended = () => { if (cur === s) cur = null; BGM.duck(false); done(); };
+      cur = s; BGM.duck(true); s.start();
+    });
+  }
+  function say(i) {
     if (!on || played.has(i)) return; played.add(i);
-    const b = await get(i); if (!b || !on) return;
-    if (cur) try { cur.stop(); } catch (e) {}
-    const s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination);
-    s.onended = () => { if (cur === s) { cur = null; BGM.duck(false); } };
-    cur = s; BGM.duck(true); s.start();
+    const loaded = get(i);
+    chain = chain.then(() => loaded).then(playOne).catch(() => {});
   }
   function start() {
     unlockAudio(); if (!actx) return false;
-    on = true; played.clear(); [0, 1, 2].forEach(get);
+    on = true; played.clear(); [0, 1, 2, 3].forEach(get);
     if (!BGM.on && BGM.start()) setBgmUi(true);
     say(0); return true;
   }
-  function stop() { on = false; if (cur) { try { cur.stop(); } catch (e) {} cur = null; } BGM.duck(false); }
+  function stop() { on = false; if (cur) { try { cur.stop(); } catch (e) {} } BGM.duck(false); }
   return { start, stop, say, get on() { return on; } };
 })();
 const bgmBtn = document.getElementById("bgmBtn");
