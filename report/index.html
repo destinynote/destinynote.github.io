@@ -304,6 +304,12 @@ function render(inp) {
     ["📅", `${se.year}년 운세`, `${se.year}년은 <b>${se.text}년</b>이에요. 한마디로 '${T.yearKey[se.ganSip]}'라고 할 수 있어요.${nowD ? ` 지금 <b>${nowD.text} 대운</b>(${nowD.age}세~)은 ${T.daeunKey[nowD.ganSip]}라, 올해 흐름과 함께 보면 좋아요.` : ""}`],
     ["🍀", "생활 속 실천", `도움 되는 기운은 <b>${yong}(${EL_HANJA[yong]})</b>이에요. ${lk.color} 옷이나 소품을 가까이 하고, ${lk.dir}이 트인 자리에서 일하거나 쉬면 좋아요. ${lk.item}을 곁에 두는 것도 방법이에요.`],
   ];
+  // 한 줄 조언: 일간(타고난 나) + 도움 되는 오행으로 사람마다 다르게
+  const ONE_A = ["큰 나무처럼 곧게 뿌리내리고", "풀꽃처럼 유연하게 어울리고", "태양처럼 밝게 나를 드러내고", "촛불처럼 은은하게 곁을 비추고", "큰 산처럼 묵직하게 중심을 지키고",
+    "너른 밭처럼 차근차근 가꾸고", "단단한 바위처럼 결단 있게 나아가고", "빛나는 보석처럼 나만의 섬세함을 다듬고", "큰 강처럼 넓게 흐름을 읽고", "단비처럼 조용히 스며들며"];
+  const ONE_B = { 목: "새로운 배움과 시작을 곁에 둘 때", 화: "사람들 앞에 나서 열정을 표현할 때", 토: "생활의 리듬을 꾸준히 지킬 때", 금: "결정할 일은 똑 부러지게 정리할 때", 수: "충분히 쉬며 생각을 가다듬을 때" };
+  const gi = typeof dg === "number" ? dg : S.GAN.indexOf(dg);
+  const oneLine = `${ONE_A[gi] || "나의 속도로 나답게 걸어가고"}, ${ONE_B[yong] || "나를 잘 돌볼 때"} 운이 가장 크게 열려요.`;
   const advice = `<div class="adv">${adv.map(([ic, h, t]) => `<div class="a"><div class="ah">${ic} ${h}</div><p contenteditable="true">${t}</p></div>`).join("")}</div>`;
 
   // ── 공통 도구 ──
@@ -489,7 +495,7 @@ function render(inp) {
   <div class="sec"><h2><span class="n">${N()}</span>종합 조언</h2>
     ${advice}
     <div class="lucky"><div><small>행운의 색</small>${lk.color}</div><div><small>행운의 방향</small>${lk.dir}</div><div><small>행운의 숫자</small>${lk.num}</div><div><small>행운의 물건</small>${lk.item}</div></div>
-    <p contenteditable="true" style="margin-top:12px;font-weight:700">💙 한 줄 조언: 나의 속도로, 나답게 걸어갈 때 운은 가장 크게 열려요.</p>
+    <p contenteditable="true" style="margin-top:12px;font-weight:700">💙 한 줄 조언: ${oneLine}</p>
   </div>
 
   <div class="word"><h2>✍️ 운명노트의 한마디</h2>
