@@ -147,7 +147,7 @@
 
 <script src="lunar-data.js"></script>
 <script src="saju.js"></script>
-<script src="report-text.js?v=3"></script>
+<script src="report-text.js?v=4"></script>
 <script src="gunghap.js"></script>
 <script src="guide-img.js"></script>
 <script>
@@ -263,7 +263,7 @@ function buildPerson(inp) {
 
   // ── 십성 막대 ──
   const sipBars = groups.map((g) => g.members.map((m) => {
-    const [gil, mean] = T.sip[m], cls = gil === "길" ? "b-gil" : gil === "조심" ? "b-jo" : "b-mid";
+    const [gil, mean] = T.sip[m], cls = gil === "순한 기운" ? "b-gil" : gil === "센 기운" ? "b-jo" : "b-mid";
     return `<div class="row" style="grid-template-columns:118px 1fr 34px"><span>${m}<span class="badge ${cls}">${gil}</span></span><div class="track"><div class="fill" style="width:${r.sipCount[m] / maxSip * 100}%;background:#1E63E9"></div></div><span>${r.sipCount[m]}</span></div>`;
   }).join("")).join("");
 
@@ -478,9 +478,9 @@ function buildPerson(inp) {
 
   <div class="sec"><h2><span class="n">${N()}</span>귀인 분석 <small>(나를 돕는 기운)</small></h2>${ssCards(gwiin, false)}</div>
 
-  <div class="sec"><h2><span class="n">${N()}</span>십성(길흉) 분석 <small>(나와 세상의 관계)</small></h2>
+  <div class="sec"><h2><span class="n">${N()}</span>십성 분석 <small>(나와 세상의 관계)</small></h2>
     <div class="two"><div>${sipBars}</div>
-      <div><p class="tiny" style="margin-bottom:6px">길 = 좋은 기운 · 조심 = 잘 다루면 힘이 되는 기운</p>
+      <div><p class="tiny" style="margin-bottom:6px">순한 기운 = 편하게 쓰이는 힘 · 센 기운 = 잘 다루면 큰 힘이 되는 기운</p>
         ${groups.map((g) => `<p style="font-size:13.5px;margin:0 0 5px"><b>${g.g} ${g.n}개</b> · ${g.mean}</p>`).join("")}
         <p contenteditable="true" style="margin-top:8px">${topG.n ? `<b>${topG.g}</b>이 가장 강해요. ${topG.much}` : ""}</p></div></div>
   </div>
