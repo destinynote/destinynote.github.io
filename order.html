@@ -37,24 +37,11 @@
       <div class="field">
         <label>성별</label>
         <div class="radio-row">
-          <label><input type="radio" name="gender" value="여성" checked><span>여성</span></label>
+          <label><input type="radio" name="gender" value="여성"><span>여성</span></label>
           <label><input type="radio" name="gender" value="남성"><span>남성</span></label>
         </div>
       </div>
-      <div class="row2">
-        <div class="field">
-          <label for="birth">생년월일</label>
-          <input type="date" id="birth" min="1930-01-01" max="2026-12-31">
-        </div>
-        <div class="field">
-          <label>양력 / 음력</label>
-          <div class="radio-row">
-            <label><input type="radio" name="cal" value="양력" checked><span>양력</span></label>
-            <label><input type="radio" name="cal" value="음력"><span>음력</span></label>
-          </div>
-          <label class="check" id="leapRow" style="display:none;margin-top:6px"><input type="checkbox" id="leap"> <span>윤달이에요</span></label>
-        </div>
-      </div>
+      <div id="bDateBox"></div>
       <div id="timeBox"></div>
       <fieldset id="partnerBox" hidden style="border:1.5px dashed var(--gold);border-radius:16px;padding:18px 18px 4px;margin:0 0 18px">
         <legend style="font-weight:800;padding:0 8px;color:var(--night)">💞 상대방 정보</legend>
@@ -67,23 +54,11 @@
             <label>상대방 성별</label>
             <div class="radio-row">
               <label><input type="radio" name="pGender" value="여성"><span>여성</span></label>
-              <label><input type="radio" name="pGender" value="남성" checked><span>남성</span></label>
+              <label><input type="radio" name="pGender" value="남성"><span>남성</span></label>
             </div>
           </div>
         </div>
-        <div class="row2">
-          <div class="field">
-            <label for="pBirth">상대방 생년월일</label>
-            <input type="date" id="pBirth" min="1930-01-01" max="2026-12-31">
-          </div>
-          <div class="field">
-            <label>양력 / 음력</label>
-            <div class="radio-row">
-              <label><input type="radio" name="pCal" value="양력" checked><span>양력</span></label>
-              <label><input type="radio" name="pCal" value="음력"><span>음력</span></label>
-            </div>
-          </div>
-        </div>
+        <div id="pbDateBox"></div>
         <div id="pTimeBox"></div>
       </fieldset>
       <div class="field">
@@ -100,6 +75,15 @@
       <p class="error" id="formError"></p>
       <button class="btn btn-gold btn-block" style="margin-top:22px" type="submit">다음: 결제하기</button>
     </form>
+
+    <!-- 제출 전 확인 -->
+    <div class="card" id="confirmStep" hidden>
+      <h2 style="margin:0 0 6px;font-size:20px">입력한 내용이 맞는지 확인해 주세요</h2>
+      <p class="hint" style="margin:0 0 12px">사주는 날짜나 시간이 조금만 달라도 결과가 달라져요. 특히 <b>양력·음력</b>을 한 번 더 봐 주세요.</p>
+      <ul class="summary-list" id="confirmList"></ul>
+      <button class="btn btn-gold btn-block" id="confirmBtn" type="button" style="margin-top:18px">맞아요, 다음으로</button>
+      <button class="btn btn-block" id="editBtn" type="button" style="margin-top:8px;background:none;color:var(--muted)">← 고칠게요</button>
+    </div>
 
     <!-- 2단계: 결제 -->
     <div id="payStep" hidden>
@@ -119,6 +103,8 @@
 
 <script src="config.js?v=4"></script>
 <script src="common.js?v=5"></script>
+<script src="report/lunar-data.js"></script>
+<script src="report/saju.js"></script>
 <script>
 const C = window.OK_CONFIG;
 const $ = (id) => document.getElementById(id);
@@ -160,6 +146,68 @@ function timeBlock(p, who) {
 }
 $("timeBox").innerHTML = timeBlock("b", "");
 $("pTimeBox").innerHTML = timeBlock("pb", "상대방 ");
+
+/* 생년월일: 양력·음력 + 년·월·일 칸 (본인·상대방 같은 모양)
+   달력 칸은 양력 날짜만 받아서 음력 30일 같은 날을 넣을 수 없었어요. 그래서 칸을 나눴어요. */
+const THIS_Y = new Date().getFullYear();
+function dateBlock(p, who) {
+  const yrs = []; for (let y = THIS_Y; y >= 1930; y--) yrs.push(y);
+  return `
+  <div class="field">
+    <label>${who}생년월일</label>
+    <div class="radio-row">
+      <label><input type="radio" name="${p}Cal" value="양력" checked><span>양력</span></label>
+      <label><input type="radio" name="${p}Cal" value="음력"><span>음력</span></label>
+    </div>
+    <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:8px">
+      <select id="${p}Y" aria-label="${who}태어난 해"><option value="">년</option>${yrs.map((y) => `<option value="${y}">${y}년</option>`).join("")}</select>
+      <select id="${p}M" aria-label="${who}태어난 달"><option value="">월</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join("")}</select>
+      <select id="${p}D" aria-label="${who}태어난 날"><option value="">일</option></select>
+    </div>
+    <label class="check" id="${p}LeapRow" style="display:none;margin-top:8px"><input type="checkbox" id="${p}Leap"> <span>윤달이에요</span></label>
+    <div class="hint" id="${p}DHint"></div>
+  </div>`;
+}
+$("bDateBox").innerHTML = dateBlock("b", "");
+$("pbDateBox").innerHTML = dateBlock("pb", "상대방 ");
+const calOf = (p) => document.querySelector(`input[name=${p}Cal]:checked`).value;
+function syncDays(p) {
+  const lunar = calOf(p) === "음력", y = +$(p + "Y").value, m = +$(p + "M").value;
+  const max = lunar ? 30 : y && m ? new Date(y, m, 0).getDate() : 31;
+  const keep = +$(p + "D").value;
+  $(p + "D").innerHTML = `<option value="">일</option>` + Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join("");
+  if (keep && keep <= max) $(p + "D").value = String(keep);
+  $(p + "LeapRow").style.display = lunar ? "" : "none";
+  if (!lunar) $(p + "Leap").checked = false;
+  $(p + "DHint").textContent = lunar ? "음력은 30일까지 고를 수 있어요. 그 달에 30일이 없거나 윤달이 없는 해면 알려 드려요." : "";
+}
+["b", "pb"].forEach((p) => {
+  document.querySelectorAll(`input[name=${p}Cal]`).forEach((el) => el.addEventListener("change", () => syncDays(p)));
+  [p + "Y", p + "M"].forEach((id) => $(id).addEventListener("change", () => syncDays(p)));
+  syncDays(p);
+});
+function readDate(p) {
+  const y = $(p + "Y").value, m = $(p + "M").value, d = $(p + "D").value;
+  const cal = calOf(p), leap = cal === "음력" && $(p + "Leap").checked;
+  return { birth: y && m && d ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : "", calendar: cal + (leap ? "(윤달)" : ""), leap };
+}
+/* 날짜 검사: 없는 날짜, 음력 30일이 없는 달, 윤달이 없는 해, 오늘보다 뒤 */
+function dateCheck(p, who) {
+  const y = +$(p + "Y").value, m = +$(p + "M").value, d = +$(p + "D").value;
+  if (!y || !m || !d) return { err: `${who}생년월일을 년·월·일 모두 골라 주세요.` };
+  const lunar = calOf(p) === "음력", leap = lunar && $(p + "Leap").checked;
+  let solar;
+  if (lunar) {
+    try { solar = Saju.lunarToSolar(window.LUNAR, y, m, d, leap); }
+    catch (e) { return { err: `${who}${e.message}` }; }
+  } else {
+    if (new Date(y, m - 1, d).getMonth() !== m - 1) return { err: `${who}${y}년 ${m}월에는 ${d}일이 없어요. 날짜를 확인해 주세요.` };
+    solar = { y, m, d };
+  }
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (new Date(solar.y, solar.m - 1, solar.d) > today) return { err: `${who}생년월일이 오늘보다 뒤예요. 날짜를 확인해 주세요.` };
+  return { y, m, d, lunar, leap, solar };
+}
 function syncTime(p) {
   const mode = document.querySelector(`input[name=${p}Tmode]:checked`).value;
   $(p + "Clock").hidden = mode !== "exact";
@@ -185,10 +233,6 @@ const showProd = () => {
 };
 $("product").addEventListener("change", showProd); showProd();
 
-document.querySelectorAll("input[name=cal]").forEach((el) => el.addEventListener("change", () => {
-  $("leapRow").style.display = document.querySelector("input[name=cal]:checked").value === "음력" ? "" : "none";
-}));
-
 /* 궁금한 것 고르기 (최대 3개) */
 const TOPICS = ["💼 직장·이직", "💰 재물·돈", "🏪 사업·창업", "💕 연애·새 인연", "💍 결혼·궁합", "👪 가족·부모님",
   "🤝 인간관계", "🩺 건강", "📚 시험·공부", "🧭 진로·적성", "🏠 이사·집", "🔮 2027년 운세"];
@@ -205,24 +249,22 @@ function readConcern() {
 }
 
 /* 신청서 확인 */
+const checkedVal = (name) => (document.querySelector(`input[name=${name}]:checked`) || {}).value || "";
 function readForm() {
   return {
     productId: $("product").value,
     name: $("name").value.trim(),
     phone: $("phone").value.replace(/[^0-9]/g, ""),
-    gender: document.querySelector("input[name=gender]:checked").value,
-    birth: $("birth").value,
-    calendar: document.querySelector("input[name=cal]:checked").value + ($("leap").checked && document.querySelector("input[name=cal]:checked").value === "음력" ? "(윤달)" : ""),
-    leap: $("leap").checked && document.querySelector("input[name=cal]:checked").value === "음력",
+    gender: checkedVal("gender"),
+    ...readDate("b"),
     birthTime: readTime("b"),
     birthPlace: $("bPlace").value,
     concern: readConcern(),
     topics: pickedTopics(),
     partner: okProduct($("product").value).partner ? {
       name: $("pName").value.trim(),
-      gender: document.querySelector("input[name=pGender]:checked").value,
-      birth: $("pBirth").value,
-      calendar: document.querySelector("input[name=pCal]:checked").value,
+      gender: checkedVal("pGender"),
+      ...readDate("pb"),
       birthTime: readTime("pb"),
       birthPlace: $("pbPlace").value
     } : null
@@ -231,11 +273,13 @@ function readForm() {
 function check(f) {
   if (!f.name) return "이름을 적어 주세요.";
   if (!/^01[0-9]{8,9}$/.test(f.phone)) return "휴대폰 번호를 숫자로 정확히 적어 주세요. (예: 01012345678)";
-  if (!f.birth) return "생년월일을 골라 주세요.";
+  if (!f.gender) return "성별을 골라 주세요.";
+  const bd = dateCheck("b", ""); if (bd.err) return bd.err;
   if (!f.birthTime) return "태어난 시각을 넣어 주세요. 모르시면 '몰라요'를 골라 주세요.";
-  if (f.partner && !f.partner.birthTime) return "상대방 태어난 시각을 넣어 주세요. 모르시면 '몰라요'를 골라 주세요.";
   if (f.partner && !f.partner.name) return "상대방 이름(또는 별명)을 적어 주세요.";
-  if (f.partner && !f.partner.birth) return "상대방 생년월일을 골라 주세요.";
+  if (f.partner && !f.partner.gender) return "상대방 성별을 골라 주세요.";
+  if (f.partner) { const pd = dateCheck("pb", "상대방 "); if (pd.err) return pd.err; }
+  if (f.partner && !f.partner.birthTime) return "상대방 태어난 시각을 넣어 주세요. 모르시면 '몰라요'를 골라 주세요.";
   if (!f.topics.length && $("concern").value.trim().length < 5) return "가장 궁금한 것을 하나 이상 골라 주세요.";
   if (!$("agree").checked) return "개인정보 수집·이용에 동의해 주세요.";
   return "";
@@ -265,14 +309,51 @@ async function setupPayment(p) {
   }
 }
 
-$("applyForm").addEventListener("submit", async (e) => {
+/* 제출 전 확인: 음력은 양력으로 바꾼 날짜까지 보여 줘요 */
+function timeText(t) {
+  if (t === "모름") return "모름 (시주를 빼고 6글자로 풀이해요)";
+  const m = t.match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return t.replace(" (대략)", " · 대략");
+  const h = +m[1], mi = +m[2];
+  const say = h === 0 ? `밤 12시` : h < 12 ? `오전 ${h}시` : h === 12 ? `낮 12시` : `오후 ${h - 12}시`;
+  return `${m[1].padStart(2, "0")}:${m[2]} (${say}${mi ? ` ${mi}분` : ""})`;
+}
+function dateText(p) {
+  const r = dateCheck(p, ""), s = r.solar, sol = `양력 ${s.y}년 ${s.m}월 ${s.d}일`;
+  return r.lunar ? `음력 ${r.y}년 ${r.leap ? "윤" : ""}${r.m}월 ${r.d}일 → ${sol}` : sol;
+}
+let pendingForm = null;
+$("applyForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const f = readForm();
   const msg = check(f);
   $("formError").textContent = msg;
   $("formError").classList.toggle("show", !!msg);
   if (msg) return;
+  pendingForm = f;
+  const rows = [
+    ["상담", okProduct(f.productId).name], ["이름", f.name], ["성별", f.gender],
+    ["생년월일", dateText("b")], ["태어난 시", timeText(f.birthTime)], ["태어난 곳", f.birthPlace],
+    ...(f.partner ? [
+      ["상대방", `${f.partner.name} (${f.partner.gender})`], ["상대 생년월일", dateText("pb")],
+      ["상대 태어난 시", timeText(f.partner.birthTime)], ["상대 태어난 곳", f.partner.birthPlace]
+    ] : [])
+  ];
+  $("confirmList").innerHTML = rows.map(() => `<li><b></b><span></span></li>`).join("");
+  [...$("confirmList").children].forEach((li, i) => { li.children[0].textContent = rows[i][0]; li.children[1].textContent = rows[i][1]; });
+  $("confirmBtn").textContent = okFree ? "맞아요, 무료로 신청할게요" : "맞아요, 결제로 넘어갈게요";
+  $("confirmBtn").disabled = false;
+  $("applyForm").hidden = true; $("confirmStep").hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+$("editBtn").addEventListener("click", () => {
+  $("confirmStep").hidden = true; $("applyForm").hidden = false;
+});
 
+$("confirmBtn").addEventListener("click", async () => {
+  const f = pendingForm; if (!f) return;
+  $("confirmBtn").disabled = true;
+  $("confirmStep").hidden = true;
   const p = okProduct(f.productId);
   order = {
     ...f,
