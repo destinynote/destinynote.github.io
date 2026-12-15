@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow"><!-- 미리보기 동안 검색에 안 나오게. 정식 오픈 때 지우기 -->
-<title>[운명노트] 1:1 사주 상담 · 오늘의 운세</title>
-<meta name="description" content="운명노트 1:1 사주 상담. 태어난 날과 시간으로 내 운명을 읽어 드려요. 무료 오늘의 운세도 있어요.">
+<title>[운명노트] 맞춤 사주 풀이 · 오늘의 운세</title>
+<meta name="description" content="운명노트 맞춤 사주 풀이. 태어난 날과 시간으로 내 운명을 풀어 드려요. 무료 오늘의 운세도 있어요.">
 <meta name="theme-color" content="#0B1636">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="home.css">
@@ -41,7 +41,7 @@
     <div class="talk reveal"><div class="face"></div><div class="bubble">어서 오세요.<br>당신의 운명이 <b>노트에 적혀 있어요.</b></div></div>
     <div class="talk reveal" data-voice="1"><div class="face hide"></div><div class="bubble">음… 궁금한 게 많은 얼굴이시네요?</div></div>
     <div class="sound-spot" data-sound="flip" aria-hidden="true"></div>
-    <div class="talk reveal"><div class="face"></div><div class="bubble">그 사람 마음이 <b>나보다 큰지</b>,<br>올해 <b>돈이 들어오는 달</b>은 언제인지,<br>지금 <b>움직여도 되는지</b>까지요.</div></div>
+    <div class="talk reveal"><div class="face"></div><div class="bubble">그 사람과 내가 <b>어디서 잘 맞는지</b>,<br>올해 <b>돈이 들어오는 달</b>은 언제인지,<br>지금 <b>움직여도 되는지</b>까지요.</div></div>
     <div class="talk reveal"><div class="face hide"></div><div class="bubble">이 노트에는 태어난 날과 시간에 담긴<br>기운이 전부 적혀 있거든요.</div></div>
     <figure class="story-clip reveal">
       <video src="images/story.mp4" poster="images/story_poster.webp"
@@ -56,14 +56,12 @@
   <section class="locks">
     <div class="lock reveal">
       <div class="no">Nº 01 · LOVE</div>
-      <h3>누구 마음이 더 클까요?</h3>
-      <div class="gauge">
-        <div><div class="who">나</div><div class="pct">72%</div></div>
-        <div class="vs">vs</div>
-        <div><div class="who">그 사람</div><div class="pct">64%</div></div>
+      <h3>우리 둘, 어디가 잘 맞을까요?</h3>
+      <div class="rows">
+        <div><span>타고난 본바탕 (일간)</span><span>◎ 잘 맞아요</span></div>
+        <div><span>함께 사는 자리 (일지)</span><span>○ 무난해요</span></div>
+        <div><span>서로 채워 주는 기운</span><span>서로 보완</span></div>
       </div>
-      <div class="bar"><i style="--w:72%"></i></div>
-      <div class="bar"><i style="--w:64%"></i></div>
       <div class="locked-note">🔒 궁합 상담에서 공개돼요</div>
     </div>
 
@@ -123,7 +121,7 @@
   <div class="h-sec" id="plans" data-voice="3">
     <div class="label">CONSULTING</div>
     <h2 data-voice="3">어떤 페이지를<br>펼쳐 볼까요?</h2>
-    <p>모든 상담은 기록관이 1:1로 직접 읽어 드려요.</p>
+    <p>태어난 날과 시간을 전통 명리 계산법으로 풀어,<br>신청하시면 바로 받아 보실 수 있어요.</p>
   </div>
   <figure class="story-clip offer-clip reveal" data-voice="3">
     <video src="images/offer.mp4" poster="images/offer_poster.webp"
@@ -300,7 +298,7 @@ const BGM = (() => {
 const NARR = (() => {
   const bufs = {}, played = new Set(); let on = false, cur = null, curIdx = -1, want = -1, pending = -1;
   const KEEP = 1; // ② '궁금한 게 많은 얼굴이시네요?'는 스쳐 지나가도 끝까지 읽어요
-  const get = (i) => (bufs[i] = bufs[i] || loadSound(`audio/voice${i + 1}.mp3?v=6`).catch(() => null));
+  const get = (i) => (bufs[i] = bufs[i] || loadSound(`audio/voice${i + 1}.mp3?v=7`).catch(() => null));
   // 그 말풍선이 화면에 보이는 순간 바로 읽어요 (앞 멘트가 남아 있으면 멈추고 새 멘트로)
   // 단, ②를 읽는 중이면 끊지 않고, ②가 끝난 뒤에 지금 화면의 멘트를 이어서 읽어요
   async function say(i) {

@@ -147,7 +147,7 @@
 
 <script src="lunar-data.js"></script>
 <script src="saju.js"></script>
-<script src="report-text.js"></script>
+<script src="report-text.js?v=2"></script>
 <script src="gunghap.js"></script>
 <script src="guide-img.js"></script>
 <script>
@@ -300,9 +300,9 @@ function buildPerson(inp) {
   const charm = sinsal.some((s) => s.name === "도화살" || s.name === "홍염살");
   const muchEl = EL5.filter((e) => r.ohaeng[e] >= 3);
   const healthTxt = [
-    ...noneEl.map((e) => `${e}(${EL_HANJA[e]}) 기운이 없어 <b>${T.health[e]}</b>이 약해지기 쉬워요.`),
-    ...muchEl.map((e) => `${e}(${EL_HANJA[e]}) 기운이 많아 <b>${T.health[e]}</b>에 무리가 가기 쉬워요.`),
-  ].join(" ") || "오행이 고른 편이라 큰 약점은 없어요.";
+    ...noneEl.map((e) => `${e}(${EL_HANJA[e]}) 기운이 적은 편이라, <b>${T.health[e]}</b>에 신경 쓰면 균형을 잡기 좋아요.`),
+    ...muchEl.map((e) => `${e}(${EL_HANJA[e]}) 기운이 많은 편이라, <b>${T.health[e]}</b>에 신경 쓰면 넘치는 기운을 고르게 할 수 있어요.`),
+  ].join(" ") || "오행이 고른 편이라 생활 리듬을 지키기 좋은 사주예요.";
   // 보고서 기준 해: 11월부터는 다음 해를 봐요
   const TY = new Date().getMonth() >= 10 ? nowY + 1 : nowY;
   const se = { year: TY, ...S.yearPillar(TY), ganSip: S.sip(dg, S.yearPillar(TY).gan) };
@@ -312,7 +312,7 @@ function buildPerson(inp) {
     ["💼", "일·직업", `<b>${topG.g}</b>(${topG.mean})이 가장 강해요. ${T.career[topG.g]}`],
     ["💰", "재물", `재물 글자가 ${jaeN}개 있어요. ${T.money[lvl(jaeN)]}`],
     ["💞", "인간관계·연애", `${T.love[lvl(spouseN)]}${charm ? " 도화·홍염의 매력이 있어 이성에게 인기가 많은 편이에요." : ""}`],
-    ["🩺", "건강", `${healthTxt} 규칙적인 식사와 잠, 가벼운 운동을 꾸준히 해 주시고, 해당 부위는 정기 검진으로 미리 살펴 주세요.`],
+    ["🩺", "컨디션 관리", `${healthTxt} 규칙적인 식사와 잠, 가벼운 운동을 꾸준히 이어 가 보세요. 오행과 몸을 잇는 해석은 전통 명리의 참고일 뿐 의학이 아니에요. 몸이 불편하시면 의료 전문가와 상의해 주세요.`],
     ["📅", `${se.year}년 운세`, `${se.year}년은 <b>${se.text}년</b>이에요. 한마디로 '${T.yearKey[se.ganSip]}'라고 할 수 있어요.${nowD ? ` 지금 <b>${nowD.text} 대운</b>(${nowD.age}세~)은 ${T.daeunKey[nowD.ganSip]}라, 올해 흐름과 함께 보면 좋아요.` : ""}`],
     ["🍀", "생활 속 실천", `도움 되는 기운은 <b>${yong}(${EL_HANJA[yong]})</b>이에요. ${lk.color} 옷이나 소품을 가까이 하고, ${lk.dir}이 트인 자리에서 일하거나 쉬면 좋아요. ${lk.item}을 곁에 두는 것도 방법이에요.`],
   ];
