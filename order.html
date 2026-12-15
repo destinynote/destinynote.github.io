@@ -61,7 +61,7 @@
         <div id="pbDateBox"></div>
         <div id="pTimeBox"></div>
       </fieldset>
-      <div class="field">
+      <div class="field" id="topicField">
         <label>가장 궁금한 것 <small style="font-weight:600;color:var(--muted)">(최대 3개)</small></label>
         <div class="chips" id="topics"></div>
         <div class="hint" id="topicHint">눌러서 고르세요. 고른 내용을 더 자세히 풀어 드려요.</div>
@@ -101,8 +101,8 @@
 
 <footer id="foot"></footer>
 
-<script src="config.js?v=4"></script>
-<script src="common.js?v=5"></script>
+<script src="config.js?v=5"></script>
+<script src="common.js?v=6"></script>
 <script src="report/lunar-data.js"></script>
 <script src="report/saju.js"></script>
 <script>
@@ -230,6 +230,10 @@ const showProd = () => {
   const p = okProduct($("product").value);
   $("prodLine").textContent = `${p.name} · ${okPriceText(p)}`;
   $("partnerBox").hidden = !p.partner;
+  $("topicField").hidden = !!p.noTopics; // 샤오홍슈 풀이는 정해진 순서로 풀어서 고르지 않아요
+  const free = okIsFree(p);
+  $("p2").textContent = free ? "② 무료 신청" : "② 결제";
+  document.querySelector("#applyForm button[type=submit]").textContent = free ? "무료로 신청하기" : "신청하기";
 };
 $("product").addEventListener("change", showProd); showProd();
 
@@ -280,7 +284,7 @@ function check(f) {
   if (f.partner && !f.partner.gender) return "상대방 성별을 골라 주세요.";
   if (f.partner) { const pd = dateCheck("pb", "상대방 "); if (pd.err) return pd.err; }
   if (f.partner && !f.partner.birthTime) return "상대방 태어난 시각을 넣어 주세요. 모르시면 '몰라요'를 골라 주세요.";
-  if (!f.topics.length && $("concern").value.trim().length < 5) return "가장 궁금한 것을 하나 이상 골라 주세요.";
+  if (!okProduct(f.productId).noTopics && !f.topics.length && $("concern").value.trim().length < 5) return "가장 궁금한 것을 하나 이상 골라 주세요.";
   if (!$("agree").checked) return "개인정보 수집·이용에 동의해 주세요.";
   return "";
 }
@@ -341,7 +345,7 @@ $("applyForm").addEventListener("submit", (e) => {
   ];
   $("confirmList").innerHTML = rows.map(() => `<li><b></b><span></span></li>`).join("");
   [...$("confirmList").children].forEach((li, i) => { li.children[0].textContent = rows[i][0]; li.children[1].textContent = rows[i][1]; });
-  $("confirmBtn").textContent = okFree ? "맞아요, 무료로 신청할게요" : "맞아요, 결제로 넘어갈게요";
+  $("confirmBtn").textContent = okIsFree(okProduct(f.productId)) ? "맞아요, 무료로 신청할게요" : "맞아요, 결제로 넘어갈게요";
   $("confirmBtn").disabled = false;
   $("applyForm").hidden = true; $("confirmStep").hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -358,8 +362,8 @@ $("confirmBtn").addEventListener("click", async () => {
   order = {
     ...f,
     productName: p.name,
-    amount: okAmount(p),
-    free: okFree,
+    amount: okIsFree(p) ? 0 : p.price,
+    free: okIsFree(p),
     orderId: "OKSAJU-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
     createdAt: new Date().toISOString()
   };
@@ -368,7 +372,7 @@ $("confirmBtn").addEventListener("click", async () => {
   okSendOrder({ type: "order", orderId: order.orderId, order });
 
   // 무료 기간: 결제창 없이 바로 완료 화면으로
-  if (okFree) { location.href = "success.html?free=1&orderId=" + encodeURIComponent(order.orderId); return; }
+  if (okIsFree(p)) { location.href = "success.html?free=1&orderId=" + encodeURIComponent(order.orderId); return; }
 
   $("sumName").textContent = p.name;
   $("sumPrice").textContent = okWon(p.price);

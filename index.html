@@ -189,8 +189,8 @@
   </div>
 </div>
 
-<script src="config.js?v=4"></script>
-<script src="common.js?v=5"></script>
+<script src="config.js?v=5"></script>
+<script src="common.js?v=6"></script>
 <script>
 const C = window.OK_CONFIG;
 document.getElementById("brand").textContent = C.channelName;
@@ -399,11 +399,13 @@ document.getElementById("planList").innerHTML = C.products.map((p) => {
     <span class="badge">${p.badge}</span>
     <h3>${p.name}</h3>
     <p class="sum">${p.summary}</p>
-    ${C.freeMode
+    ${!p.price
+      ? `<div class="price">무료<small> · 늘 무료</small></div>`
+      : C.freeMode
       ? `<div class="price"><s style="font-size:16px;font-weight:600;opacity:.55;margin-right:8px">${p.price.toLocaleString("ko-KR")}원</s>무료<small> · 지금만</small></div>`
       : `<div class="price">${p.price.toLocaleString("ko-KR")}<small>원</small></div>`}
     <ul>${p.items.map((t) => `<li>${t}</li>`).join("")}</ul>
-    <a class="btn ${f ? "btn-gold" : "btn-night"} btn-block" href="order.html?p=${p.id}">이 상담 신청하기</a>
+    <a class="btn ${f ? "btn-gold" : "btn-night"} btn-block" href="order.html?p=${p.id}">${p.price ? "이 상담 신청하기" : "무료로 받아 보기"}</a>
   </div>`;
 }).join("");
 

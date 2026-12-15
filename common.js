@@ -38,7 +38,9 @@
   // 무료 기간이면 손님이 낼 금액은 0원
   window.okFree = !!C.freeMode;
   window.okAmount = (p) => (C.freeMode ? 0 : p.price);
-  window.okPriceText = (p) => (C.freeMode ? `무료 (원래 ${won(p.price)})` : won(p.price));
+  window.okPriceText = (p) => (!p.price ? "무료" : C.freeMode ? `무료 (원래 ${won(p.price)})` : won(p.price));
+  // 이 상품은 결제 없이 바로 신청돼요 (무료 기간이거나, 늘 무료인 상품)
+  window.okIsFree = (p) => !!C.freeMode || !p.price;
   // 카톡 별명: 이름 + 휴대폰 뒤 4자리 (오픈채팅에서 손님을 알아보는 용도)
   window.okNick = (o) => `${(o.name || "").replace(/\s/g, "")}${(o.phone || "").slice(-4)}`;
   // 신청 내용을 사장님 구글 시트로 보내기 (주소가 비어 있으면 아무것도 안 해요)

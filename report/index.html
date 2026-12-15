@@ -150,6 +150,7 @@
 <script src="report-text.js?v=4"></script>
 <script src="gunghap.js"></script>
 <script src="guide-img.js"></script>
+<script src="xhs.js?v=3"></script>
 <script>
 const T = window.REPORT_TEXT, S = window.Saju;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -179,7 +180,7 @@ function orderToInput(o) {
     y, m, d, hour, minute, gender: o.gender === "남성" ? "남" : "여",
     lunar: String(o.calendar || "").startsWith("음력"), leap: !!o.leap,
     lon: pl ? (pl[1] === null ? "" : String(pl[1])) : "126.98", dst: "auto", jasi: "next",
-    name: o.name || "", concern: o.concern || "",
+    name: o.name || "", concern: o.concern || "", layout: o.productId === "xhs" ? "xhs" : "",
     partner: o.partner ? orderToInput(o.partner) : null, // 궁합 상품: 상대방
   };
 }
@@ -431,6 +432,10 @@ function buildPerson(inp) {
     (cautionM.length ? `<b>${cautionM.slice(0, 2).join(", ")}</b>처럼 기운이 약한 달에는 쉬어 가며 나를 돌봐 주세요. ` : "") +
     `운명노트가 ${esc(name)}님의 선택을 진심으로 응원할게요.`;
 
+  // 중국 샤오홍슈 풀이(무료): 같은 계산값으로 샤오홍슈 순서 보고서를 만들어요 (report/xhs.js)
+  if (inp.layout === "xhs" && window.XHS) return window.XHS.build({ r, inp, S, T, dg, fav, yong, strong, du, nowIdx, TY, base, dayCol, sipG, sipJ, groupOf, spouseG, spouseLB,
+    topicScore, rateOf, wonguk, duTable, line, il, gwiin, sinsal, lk, healthTxt, name, esc, PAL, wRels, maxEl, noneEl, topG, timeTxt, lunar, tti: TTI[ttiIdx] });
+
   const N = ((i) => () => ++i)(0);
   const birthLine = `${lunar ? `음력 ${lunar.y}년 ${lunar.leap ? "윤" : ""}${pad(lunar.m)}월 ${pad(lunar.d)}일 · ` : ""}양력 ${r.solar.y}년 ${pad(r.solar.m)}월 ${pad(r.solar.d)}일 ${timeTxt}`;
   const html = `
@@ -527,8 +532,8 @@ function render(inp) {
   if (!inp.partner) {
     const p = buildPerson(inp);
     R.innerHTML = p.head + p.body + p.word + p.ft;
-    document.title = `[운명노트] ${p.name}님 사주 보고서`;
-    window.__fileName = `운명노트_사주보고서_${p.name}_${today}.png`;
+    document.title = `[운명노트] ${p.name}님 ${p.xhs ? "샤오홍슈 풀이" : "사주 보고서"}`;
+    window.__fileName = `운명노트_${p.xhs ? "샤오홍슈풀이" : "사주보고서"}_${p.name}_${today}.png`;
     return;
   }
   // 상대방 고민 풀이는 연애·결혼 쪽만 (신청자의 직장·돈 고민은 신청자 쪽에만)
