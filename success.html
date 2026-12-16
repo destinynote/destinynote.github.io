@@ -49,14 +49,14 @@
   </div>
 </main>
 <footer id="foot"></footer>
-<script src="config.js?v=6"></script>
+<script src="config.js?v=7"></script>
 <script src="common.js?v=6"></script>
 <script>
 const C = window.OK_CONFIG;
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
-const orderId = q.get("orderId"), amount = Number(q.get("amount")), paymentKey = q.get("paymentKey");
-$("testBanner").hidden = !C.tossClientKey.startsWith("test_");
+const orderId = q.get("orderId");
+$("testBanner").hidden = true;
 
 const saved = JSON.parse(localStorage.getItem("oksaju_order_" + orderId) || "null");
 
@@ -65,27 +65,38 @@ function fail(msg) {
   $("badMsg").textContent = msg;
 }
 
-/* 결제 승인 서버에 '승인'을 요청해요. 승인이 돼야 결제가 끝나요. */
-async function confirmPayment() {
-  if (!orderId || !paymentKey) return fail("결제 정보가 없어요. 처음부터 다시 신청해 주세요.");
-  if (!saved) return fail("신청서 정보를 찾지 못했어요. 같은 기기·브라우저에서 결제했는지 확인해 주세요.");
-  if (saved.amount !== amount) return fail("결제 금액이 상품 가격과 달라요. 결제는 완료되지 않았어요.");
-  try {
-    const res = await fetch(C.paymentServer.replace(/\/$/, "") + "/confirm", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ paymentKey, orderId, amount, productId: saved.productId })
-    });
-    const data = await res.json();
-    if (!data.ok) return fail(`결제 승인에 실패했어요. (${data.message}) 돈은 나가지 않았거나 자동으로 취소돼요.`);
-    saved.approvedAt = data.approvedAt;
-    saved.method = data.method;
-    saved.receiptUrl = data.receiptUrl;
-    localStorage.setItem("oksaju_order_" + orderId, JSON.stringify(saved));
-    showDone();
-  } catch (err) {
-    fail("결제 서버에 연결하지 못했어요. 잠시 뒤 이 화면을 새로고침해 주세요. (결제는 아직 끝나지 않았어요)");
+/* 결제 확인: 페이앱이 결제 서버에 '결제됐어요'를 알려 줬는지 물어봐요.
+   알림이 몇 초 늦게 올 수 있어서, 2초마다 최대 1분 동안 다시 물어봐요. */
+async function checkPayment() {
+  if (!orderId) return fail("주문번호가 없어요. 처음부터 다시 신청해 주세요.");
+  if (!saved) return fail("신청서 정보를 찾지 못했어요. 같은 기기·브라우저에서 결제했는지 확인해 주세요. 결제하셨다면 사이트 아래 연락처로 알려 주세요.");
+  if (saved.paidChecked) return showDone(); // 이미 확인된 주문 (새로고침)
+  const url = C.paymentServer.replace(/\/$/, "") + "/payapp/status?orderId=" + encodeURIComponent(orderId);
+  let tries = 0, netErr = 0;
+  while (tries++ < 30) {
+    try {
+      const data = await fetch(url, { cache: "no-store" }).then((r) => r.json());
+      netErr = 0;
+      if (data.state === "paid") {
+        if (Number(data.price) !== saved.amount || data.productId !== saved.productId)
+          return fail("결제 금액이 상품 가격과 달라요. 사이트 아래 연락처로 알려 주시면 확인해서 환불해 드려요.");
+        saved.paidChecked = true; saved.method = data.method || "페이앱"; saved.approvedAt = data.payDate; saved.receiptUrl = data.receiptUrl;
+        localStorage.setItem("oksaju_order_" + orderId, JSON.stringify(saved));
+        return showDone();
+      }
+      if (data.state === "amount_mismatch") return fail("결제 금액이 상품 가격과 달라요. 사이트 아래 연락처로 알려 주시면 확인해서 환불해 드려요.");
+      if (data.state === "cancelled") return fail("결제가 취소됐어요. 다시 신청하시려면 아래 버튼을 눌러 주세요.");
+      if (data.state === "waiting") {
+        $("waitCard").querySelector("h1").textContent = "입금을 기다리고 있어요";
+        $("waitCard").querySelector(".sub").textContent = "가상계좌로 입금하시면 결제가 끝나요. 입금 뒤 이 화면을 새로고침해 주세요.";
+        return;
+      }
+    } catch (e) {
+      if (++netErr >= 5) return fail("결제 서버에 연결하지 못했어요. 잠시 뒤 이 화면을 새로고침해 주세요.");
+    }
+    await new Promise((r) => setTimeout(r, 2000));
   }
+  fail("아직 결제 완료 알림을 받지 못했어요. 결제를 마치셨다면 잠시 뒤 이 화면을 새로고침해 주세요. 계속 안 되면 사이트 아래 연락처로 알려 주세요.");
 }
 
 function showDone() {
@@ -140,7 +151,7 @@ if (q.get("free") === "1") {
   if (!saved) fail("신청서 정보를 찾지 못했어요. 같은 기기·브라우저에서 신청했는지 확인해 주세요.");
   else if (!saved.free) fail("무료 신청이 아닌 주문이에요. 처음부터 다시 신청해 주세요.");
   else { saved.method = saved.method || "무료 신청"; showDone(); }
-} else confirmPayment();
+} else checkPayment();
 </script>
 </body>
 </html>

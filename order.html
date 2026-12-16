@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow"><!-- 미리보기 동안 검색에 안 나오게. 정식 오픈 때 지우기 -->
 <title>[운명노트] 상담 신청</title>
 <link rel="stylesheet" href="style.css?v=2">
-<script src="https://js.tosspayments.com/v2/standard"></script>
+<script src="https://lite.payapp.kr/public/api/v2/payapp-lite.js"></script>
 </head>
 <body>
 <header class="top" id="top"></header>
@@ -89,10 +89,10 @@
     <div id="payStep" hidden>
       <div class="card">
         <div class="order-sum"><span id="sumName"></span><b id="sumPrice"></b></div>
-        <div id="payment-method"></div>
-        <div id="agreement"></div>
+        <p class="tiny" style="margin:12px 0 4px;line-height:1.6">[결제하기]를 누르면 <b>페이앱 결제창</b>이 열려요.<br>신용카드·카카오페이·네이버페이·토스페이 등으로 결제할 수 있어요.<br>결제가 끝나면 이 사이트의 완료 화면으로 돌아와요.</p>
+        <label class="check" style="margin-top:8px"><input type="checkbox" id="payAgree"> <span>주문 내용과 <a href="refund.html" target="_blank">환불 규정</a>을 확인했고, 결제에 동의해요.</span></label>
         <p class="error" id="payError"></p>
-        <button class="btn btn-gold btn-block" id="payBtn" style="margin-top:10px" disabled>결제하기</button>
+        <button class="btn btn-gold btn-block" id="payBtn" style="margin-top:10px">결제하기</button>
         <button class="btn btn-block" id="backBtn" style="margin-top:8px;background:none;color:var(--muted)">← 신청서 고치기</button>
       </div>
     </div>
@@ -101,7 +101,7 @@
 
 <footer id="foot"></footer>
 
-<script src="config.js?v=6"></script>
+<script src="config.js?v=7"></script>
 <script src="common.js?v=6"></script>
 <script src="report/lunar-data.js"></script>
 <script src="report/saju.js"></script>
@@ -109,8 +109,7 @@
 const C = window.OK_CONFIG;
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const isTest = C.tossClientKey.startsWith("test_");
-$("testBanner").hidden = !isTest || okFree;
+$("testBanner").hidden = true; // 페이앱은 시험용 결제가 따로 없어요 (실제 결제)
 // 무료 기간: 결제 단계 없이 '신청서 → 완료'
 if (okFree) {
   $("p2").textContent = "② 무료 신청";
@@ -289,29 +288,8 @@ function check(f) {
   return "";
 }
 
-/* 결제 위젯 (토스페이먼츠) */
-let widgets = null, order = null;
-async function setupPayment(p) {
-  $("payBtn").disabled = true;
-  $("payError").classList.remove("show");
-  try {
-    if (!widgets) {
-      const toss = TossPayments(C.tossClientKey);
-      widgets = toss.widgets({ customerKey: TossPayments.ANONYMOUS });
-      await widgets.setAmount({ currency: "KRW", value: p.price });
-      await Promise.all([
-        widgets.renderPaymentMethods({ selector: "#payment-method", variantKey: "DEFAULT" }),
-        widgets.renderAgreement({ selector: "#agreement", variantKey: "AGREEMENT" })
-      ]);
-    } else {
-      await widgets.setAmount({ currency: "KRW", value: p.price });
-    }
-    $("payBtn").disabled = false;
-  } catch (err) {
-    $("payError").textContent = "결제창을 불러오지 못했어요: " + (err.message || err);
-    $("payError").classList.add("show");
-  }
-}
+/* 결제 (페이앱) */
+let order = null;
 
 /* 제출 전 확인: 음력은 양력으로 바꾼 날짜까지 보여 줘요 */
 function timeText(t) {
@@ -380,7 +358,6 @@ $("confirmBtn").addEventListener("click", async () => {
   $("payStep").hidden = false;
   $("p1").classList.remove("on"); $("p2").classList.add("on");
   window.scrollTo({ top: 0, behavior: "smooth" });
-  await setupPayment(p);
 });
 
 $("backBtn").addEventListener("click", () => {
@@ -388,22 +365,31 @@ $("backBtn").addEventListener("click", () => {
   $("p2").classList.remove("on"); $("p1").classList.add("on");
 });
 
-$("payBtn").addEventListener("click", async () => {
+$("payBtn").addEventListener("click", () => {
+  const err = (m) => { $("payError").textContent = m; $("payError").classList.add("show"); };
   $("payError").classList.remove("show");
-  const base = location.href.replace(/order\.html.*$/, "");
+  if (!order) return err("신청서 정보가 없어요. 처음부터 다시 신청해 주세요.");
+  if (!$("payAgree").checked) return err("주문 내용과 환불 규정을 확인하고 동의에 표시해 주세요.");
+  if (!window.PayApp) return err("결제창을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.");
+  const server = C.paymentServer.replace(/\/$/, "");
+  const site = location.href.replace(/\/order\.html.*$/, ""); // 완료 화면으로 돌아올 사이트 주소
   try {
-    await widgets.requestPayment({
-      orderId: order.orderId,
-      orderName: `[${C.channelName}] ${order.productName}`,
-      customerName: order.name,
-      customerMobilePhone: order.phone,
-      successUrl: base + "success.html",
-      failUrl: base + "fail.html"
-    });
-  } catch (err) {
-    // 결제창을 닫은 경우 등
-    $("payError").textContent = err.message || "결제가 취소됐어요.";
-    $("payError").classList.add("show");
+    PayApp.setDefault("userid", C.payappUserId);
+    PayApp.setDefault("shopname", C.channelName);
+    PayApp.setParam("goodname", `[${C.channelName}] ${order.productName}`);
+    PayApp.setParam("price", String(order.amount));
+    PayApp.setParam("recvphone", order.phone);
+    PayApp.setParam("smsuse", "n");                 // 결제 요청 문자는 안 보내요 (바로 결제창)
+    PayApp.setParam("var1", order.orderId);         // 주문번호 → 결제 서버가 이걸로 주문을 찾아요
+    PayApp.setParam("var2", order.productId);       // 상품 → 결제 서버가 가격을 다시 확인해요
+    PayApp.setParam("feedbackurl", server + "/payapp/feedback");
+    PayApp.setParam("checkretry", "y");
+    PayApp.setParam("returnurl", `${server}/payapp/return?site=${encodeURIComponent(site)}&orderId=${encodeURIComponent(order.orderId)}`);
+    PayApp.setParam("redirectpay", "1");            // 결제창으로 바로
+    PayApp.setParam("skip_cstpage", "y");           // 결제 뒤 바로 완료 화면으로
+    PayApp.payrequest();
+  } catch (e) {
+    err("결제창을 열지 못했어요: " + (e.message || e));
   }
 });
 </script>

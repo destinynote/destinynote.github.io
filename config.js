@@ -8,19 +8,16 @@ window.OK_CONFIG = {
 
   // ▶ 무료 기간 스위치 (2026-12-14 켬)
   // true  = 모든 상담 무료. 원래 가격은 줄을 긋고 '무료'로 보여 주고, 결제창 없이 바로 신청 완료돼요.
-  // false = 원래대로 가격 표시 + 토스 결제
+  // false = 원래대로 가격 표시 + 페이앱 결제
   freeMode: true,
 
-  // 토스페이먼츠 클라이언트 키
-  // 지금은 토스페이먼츠 공개 '시험용 키'예요. 돈이 실제로 나가지 않아요.
-  // 가입·심사 후 토스페이먼츠 개발자센터 > API 키 > '결제위젯 연동 키'의
-  // 클라이언트 키(live_gck_로 시작)로 바꾸면 실제 결제가 돼요.
-  tossClientKey: "test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm",
+  // 페이앱(PayApp) 판매자 아이디 (2026-12-16 토스 대신 페이앱으로 결정)
+  // 공개되는 값이에요. 연동 KEY·VALUE·결제 KEY 같은 비밀 값은 여기 절대 적지 않아요 (결제 서버에만).
+  payappUserId: "tax8777",
 
-  // 결제 승인 서버 주소 (클라우드플레어 워커)
-  // 내 컴퓨터 시험: http://localhost:8787
-  // 인터넷에 올린 뒤: https://oksaju-payment.<내계정>.workers.dev 로 바꿔요
-  paymentServer: "http://localhost:8787",
+  // 결제 확인 서버 주소 (클라우드플레어 워커)
+  // 2026-12-16 클라우드플레어에 올림 (내 컴퓨터 시험 때는 http://localhost:8787)
+  paymentServer: "https://oksaju-payment.oksaju-payment.workers.dev",
 
   // 카카오톡 오픈채팅 주소 (결제 후 상담 안내에 쓰여요)
   kakaoOpenChat: "https://open.kakao.com/o/sa307n1i",
