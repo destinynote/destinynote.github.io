@@ -101,8 +101,8 @@
 
 <footer id="foot"></footer>
 
-<script src="config.js?v=7"></script>
-<script src="common.js?v=6"></script>
+<script src="config.js?v=8"></script>
+<script src="common.js?v=7"></script>
 <script src="report/lunar-data.js"></script>
 <script src="report/saju.js"></script>
 <script>
@@ -117,7 +117,8 @@ if (okFree) {
 }
 
 /* 상담 종류 */
-$("product").innerHTML = C.products.map((p) => `<option value="${p.id}">${p.name} · ${okPriceText(p)}</option>`).join("");
+// 숨긴 상품(결제 시험)은 주소로 직접 열었을 때만 목록에 나와요
+$("product").innerHTML = C.products.filter((p) => !p.hidden || p.id === params.get("p")).map((p) => `<option value="${p.id}">${p.name} · ${okPriceText(p)}</option>`).join("");
 if (okProduct(params.get("p"))) $("product").value = params.get("p");
 /* 태어난 시간·태어난 곳 칸 (본인·상대방 같은 모양) */
 const SIJIN = ["자시 (밤 11시~새벽 1시)", "축시 (새벽 1시~3시)", "인시 (새벽 3시~5시)", "묘시 (아침 5시~7시)", "진시 (아침 7시~9시)", "사시 (오전 9시~11시)",
@@ -231,6 +232,8 @@ const showProd = () => {
   $("partnerBox").hidden = !p.partner;
   $("topicField").hidden = !!p.noTopics; // 샤오홍슈 풀이는 정해진 순서로 풀어서 고르지 않아요
   const free = okIsFree(p);
+  $("testBanner").hidden = !p.testPay;
+  if (p.testPay) $("testBanner").innerHTML = "<b>사장님 결제 시험</b>이에요. 실제로 1,000원이 결제돼요. 끝나면 페이앱 관리 화면에서 취소해 주세요.";
   $("p2").textContent = free ? "② 무료 신청" : "② 결제";
   document.querySelector("#applyForm button[type=submit]").textContent = free ? "무료로 신청하기" : "신청하기";
 };

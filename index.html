@@ -189,8 +189,8 @@
   </div>
 </div>
 
-<script src="config.js?v=7"></script>
-<script src="common.js?v=6"></script>
+<script src="config.js?v=8"></script>
+<script src="common.js?v=7"></script>
 <script>
 const C = window.OK_CONFIG;
 document.getElementById("brand").textContent = C.channelName;
@@ -392,7 +392,7 @@ document.querySelectorAll(".story-clip video").forEach((clip) => {
 });
 
 /* 상품 카드 */
-document.getElementById("planList").innerHTML = C.products.map((p) => {
+document.getElementById("planList").innerHTML = C.products.filter((p) => !p.hidden).map((p) => {
   const f = p.badge === "인기";
   return `
   <div class="plan ${f ? "featured" : ""}">

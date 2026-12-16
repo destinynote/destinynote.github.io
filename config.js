@@ -52,6 +52,19 @@ window.OK_CONFIG = {
   // 상담 상품 (가격은 숫자만, 원 단위)
   products: [
     {
+      // 사장님 결제 시험용 (2026-12-16). 첫 화면·상품 목록에 안 보이고
+      // order.html?p=paytest 주소로만 열려요. 무료 기간에도 1,000원 실제 결제가 돼요 (페이앱 최소 금액).
+      // 시험 끝나면 이 덩어리를 지우거나 그대로 둬도 손님에겐 안 보여요.
+      id: "paytest",
+      name: "결제 시험",
+      price: 1000,
+      hidden: true,
+      testPay: true,
+      noTopics: true,
+      summary: "사장님 결제 시험용이에요.",
+      items: []
+    },
+    {
       // 늘 무료 (유료로 바꿔도 이 상품은 0원). 풀이는 report/xhs.js 가 만들어요
       id: "xhs",
       name: "중국 샤오홍슈 풀이",
