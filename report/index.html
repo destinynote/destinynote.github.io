@@ -182,7 +182,7 @@
 
 <script src="lunar-data.js"></script>
 <script src="saju.js"></script>
-<script src="report-text.js?v=7"></script>
+<script src="report-text.js?v=8"></script>
 <script src="gunghap.js"></script>
 <script src="guide-img.js"></script>
 <script src="xhs.js?v=3"></script>
@@ -453,7 +453,7 @@ function buildPerson(inp) {
   const monthTable = `<table class="mt"><tr><th>달</th><th>간지</th><th>들어오는 기운</th><th>흐름</th><th>한 줄 조언</th></tr>${months.map((m) => {
     const [mk, fg, bg] = MARK(m.s);
     const note = m.dr.some((x) => x.type === "합") ? " · 가까운 인연과 도움이 생겨요" : m.dr.some((x) => x.type === "충") ? " · 이사·관계 변동 주의" : "";
-    return `<tr><td>${mLabel(m)}<br><small>${m.start.m}/${m.start.d}~</small></td><td class="gz">${m.text}</td><td>${m.gs}·${m.js}</td><td><span class="mk" style="color:${fg};background:${bg}">${mk}</span></td><td contenteditable="true">${T.monthKey[m.gs]}${note}</td></tr>`;
+    return `<tr><td>${mLabel(m)}<br><small>${m.start.m}/${m.start.d}~</small></td><td class="gz">${m.text}</td><td>${m.gs}·${m.js}</td><td><span class="mk" style="color:${fg};background:${bg}">${mk}</span></td><td contenteditable="true">${T.monthTone ? T.monthTone[m.gs][m.s >= 2 ? 0 : m.s >= 0 ? 1 : 2] : T.monthKey[m.gs]}${note}</td></tr>`;
   }).join("")}</table>`;
   const bestM = months.filter((m) => m.s >= 2).map(mLabel), cautionM = months.filter((m) => m.s < 0).map(mLabel);
 
