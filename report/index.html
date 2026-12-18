@@ -147,7 +147,7 @@
 
 <script src="lunar-data.js"></script>
 <script src="saju.js"></script>
-<script src="report-text.js?v=4"></script>
+<script src="report-text.js?v=5"></script>
 <script src="gunghap.js"></script>
 <script src="guide-img.js"></script>
 <script src="xhs.js?v=3"></script>
@@ -228,6 +228,46 @@ function buildPerson(inp) {
   const groups = Object.entries(T.sipGroup).map(([g, v]) => ({ g, ...v, n: v.members.reduce((a, m) => a + r.sipCount[m], 0) }));
   const topG = [...groups].sort((a, b) => b.n - a.n)[0];
   const maxSip = Math.max(1, ...Object.values(r.sipCount));
+
+  // ── 음양 분석 (2026-12-18 추가): 계산은 그대로, 원국 표에 이미 있는 글자의 음양만 세요 ──
+  const yyHtml = (() => {
+    const Y = T.yinyang, letters = [];
+    r.cols.forEach((c) => { if (!c.empty) letters.push({ ch: S.GAN[c.gan], yang: c.ganYang, me: c.key === "day" }, { ch: S.JI[c.ji], yang: c.jiYang }); });
+    const yang = letters.filter((l) => l.yang).length, yin = letters.length - yang, n = letters.length;
+    const kind = (a, b) => (a === b ? "even" : a > b ? "yin" : "yang"); // a=음, b=양
+    const k = kind(yin, yang), share = Math.max(yin, yang) / n;
+    const title = k === "even" ? "비교적 균형" : `${k === "yin" ? "음" : "양"}적 성향 ${share >= 2 / 3 ? "우세" : "조금 우세"}`;
+    const meYang = letters.find((l) => l.me).yang;
+    // 시간을 모르면: 시주 두 글자는 늘 같은 음양(양·양 또는 음·음)이라 두 경우만 있어요
+    const alt = r.known ? "" : (() => {
+      const lab = (a, b) => { const kk = kind(a, b), s = Math.max(a, b) / (a + b); return kk === "even" ? "균형" : `${kk === "yin" ? "음" : "양"} ${s >= 2 / 3 ? "우세" : "조금 우세"}`; };
+      return `<p class="tiny" style="margin-top:6px">⏰ 태어난 시간을 몰라 시주 두 글자를 빼고 ${n}글자로 셌어요. 시주는 두 글자가 늘 같은 음양이라, 시간에 따라 <b>음 ${yin + 2} : 양 ${yang}</b>(${lab(yin + 2, yang)}) 또는 <b>음 ${yin} : 양 ${yang + 2}</b>(${lab(yin, yang + 2)})가 될 수 있어요.</p>`;
+    })();
+    const mix = k !== "even" && (meYang ? k === "yin" : k === "yang") ? ` ${meYang ? Y.mix.yangMe : Y.mix.yinMe}` : "";
+    const bridge = k === "even" ? Y.bridge.even : Y.bridge[`${r.strength.verdict}|${k}`] || "";
+    const pct = Math.round((yin / n) * 100);
+    const chips = (yy) => letters.filter((l) => l.yang === yy).map((l) => l.ch).join("·") || "없음";
+    return `<div class="sec"><h2><span class="n">__YY__</span>음양 분석 <small>(안으로 모으는 기운 · 밖으로 펼치는 기운)</small></h2>
+    <p style="font-size:16px;margin:0 0 8px"><b style="color:#0B3D91">${title}${r.known ? "" : " (시간 모름 · 판단 제한)"}</b> — 드러난 ${n}글자 중 음 ${yin}개, 양 ${yang}개예요.</p>
+    <div style="display:flex;height:30px;border-radius:9px;overflow:hidden;border:1.5px solid #D6E2FA;font-weight:800;font-size:13.5px">
+      ${yin ? `<div style="width:${pct}%;background:#0B3D91;color:#fff;display:flex;align-items:center;justify-content:center">음 ${yin} (${chips(false)})</div>` : ""}
+      ${yang ? `<div style="width:${100 - pct}%;background:#fff;color:#1E63E9;display:flex;align-items:center;justify-content:center">양 ${yang} (${chips(true)})</div>` : ""}
+    </div>${alt}
+    <p class="tiny" style="margin-top:8px">${Y.sym}</p>
+    <p contenteditable="true">${Y.lead[k]}${mix}</p>
+    <p contenteditable="true">${bridge}</p>
+    <table class="mt" style="margin-top:6px">
+      <tr><th>🌟 강점으로 쓰일 때</th><td contenteditable="true">${Y.good[k]}</td></tr>
+      <tr><th>⚠️ 단점이 될 때</th><td contenteditable="true">${Y.bad[k]}</td></tr>
+      <tr><th>🔄 적은 기운 빌려 쓰기</th><td contenteditable="true">${Y.borrow[k]}</td></tr>
+    </table>
+    <table class="mt" style="margin-top:10px">
+      <tr><th>항목</th><th>음적 성향 · 장점</th><th>음 · 단점</th><th>양적 성향 · 장점</th><th>양 · 단점</th></tr>
+      ${Y.table.map((t) => `<tr><td><b>${t[0]}</b></td><td>${t[1]}</td><td>${t[2]}</td><td>${t[3]}</td><td>${t[4]}</td></tr>`).join("")}
+    </table>
+    <p class="tiny" style="margin-top:8px">${Y.note}</p>
+  </div>`;
+  })();
 
   // ── 1. 원국 표 ──
   const cols = r.cols; // 시 일 월 연
@@ -476,6 +516,8 @@ function buildPerson(inp) {
     <p contenteditable="true">${T.strength[r.strength.verdict]}</p>
   </div>
 
+  ${yyHtml.replace("__YY__", N())}
+
   <div class="sec"><h2><span class="n">${N()}</span>오행 분석 <small>(다섯 가지 기운의 균형)</small></h2>
     <div style="display:grid;grid-template-columns:180px 1fr;gap:18px;align-items:center">${donut}<div>${elBars}</div></div>
     <p contenteditable="true" style="margin-top:8px">${elText}</p>
@@ -508,7 +550,7 @@ function buildPerson(inp) {
     <p class="tiny">◎ 좋음 · ○ 보통 · △ 조심 — 도움 되는 오행(${[...fav].join("·")})이 들어오는지와 배우자 자리(일지)와의 합·충을 함께 본 참고 표시예요.</p>
   </div>
 
-  ${topicSec.replace("__N__", N())}
+  ${picked.length ? topicSec.replace("__N__", N()) : ""}
 
   <div class="sec"><h2><span class="n">${N()}</span>종합 조언</h2>
     ${advice}
