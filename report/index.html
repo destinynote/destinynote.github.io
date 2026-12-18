@@ -30,6 +30,41 @@
   body.shot { background: #fff; } .shot .bar { display: none; } .shot .stage { padding: 0; justify-content: flex-start; }
   .err { max-width: 600px; margin: 40px auto; background: #fff; padding: 24px; border-radius: 14px; }
 </style>
+<style id="mob">
+  /* 휴대폰 화면 (2026-12-18): 보고서를 줄이지 않고 한 줄로 세워 글씨를 그대로 키워 보여 줘요.
+     사진·PDF로 저장할 때는 잠깐 이 모양을 끄고 원래 720px 모양으로 저장해요. */
+  body.m .bar { padding: 8px 10px; gap: 6px; }
+  body.m .bar button { padding: 7px 11px; font-size: 14px; }
+  body.m .bar a.home { font-size: 14px; }
+  body.m .note { font-size: 12.5px; padding: 0 14px; }
+  body.m .stage { display: block; padding: 10px 0 40px; overflow-x: hidden; }
+  body.m .fit { transform: none !important; width: auto !important; height: auto !important; }
+  body.m #report { width: auto; margin: 0 8px; padding: 20px 14px 18px; border-radius: 14px; font-size: 15px; }
+  body.m #report .hd { flex-direction: column; align-items: center; gap: 12px; }
+  body.m #report .pf { width: 150px; height: 177px; }
+  body.m #report .ttl { width: 100%; }
+  body.m #report .brand { align-self: center; }
+  body.m #report h1 { font-size: 28px; text-align: center; }
+  body.m #report .sub { text-align: center; }
+  body.m #report .birthline { font-size: 14px; }
+  body.m #report .sec { padding: 14px 12px; }
+  body.m #report .sec h2 { font-size: 18px; flex-wrap: wrap; }
+  body.m #report .sec p, body.m #report .tp p, body.m #report .mrow { font-size: 15px; }
+  body.m #report .tiny { font-size: 13px; }
+  body.m #report .two { grid-template-columns: 1fr; }
+  body.m #report .cards { grid-template-columns: 1fr 1fr; }
+  body.m #report [style*="grid-template-columns:180px 1fr"], body.m #report [style*="grid-template-columns:1fr 1fr"] { grid-template-columns: 1fr !important; justify-items: stretch; }
+  body.m #report [style*="grid-template-columns:180px 1fr"] > svg { justify-self: center; }
+  body.m #report .mrow { grid-template-columns: 1fr; gap: 2px; }
+  body.m #report .mrow .lb { justify-self: start; padding: 2px 10px; }
+  body.m #report .sx { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  body.m #report .sx > table { min-width: 560px; }
+  body.m #report .sx::before { content: "← 옆으로 밀어서 보세요 →"; display: block; text-align: right; font-size: 12px; color: #3A4F7A; margin: 4px 0 2px; position: sticky; left: 0; }
+  body.m #report .word p { font-size: 15.5px; }
+  body.m #report table.mt th { white-space: normal; width: 88px; font-size: 12.5px; line-height: 1.35; }
+  body.m #report .sx table.mt th { width: auto; white-space: nowrap; }
+  body.m #report table.mt td { font-size: 14.5px; }
+</style>
 <style id="rs">
   #report { width: 720px; flex: none; background: #FFFFFF; color: #0B1F4D; font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif; box-sizing: border-box; padding: 34px 34px 26px; line-height: 1.6; }
   #report * { box-sizing: border-box; }
@@ -147,7 +182,7 @@
 
 <script src="lunar-data.js"></script>
 <script src="saju.js"></script>
-<script src="report-text.js?v=5"></script>
+<script src="report-text.js?v=7"></script>
 <script src="gunghap.js"></script>
 <script src="guide-img.js"></script>
 <script src="xhs.js?v=3"></script>
@@ -197,6 +232,10 @@ if (!input) {
 // 휴대폰 화면 폭에 맞게 보고서를 줄여서 보여 줘요 (저장되는 파일 크기는 그대로)
 function fitToScreen() {
   const fit = document.getElementById("fit"), rep = document.getElementById("report");
+  // 좁은 화면(휴대폰)은 줄이지 않고 휴대폰 모양으로 보여 줘요. 저장 중(saving)에는 원래 모양 유지
+  const narrow = document.documentElement.clientWidth < 760 && !document.body.classList.contains("saving");
+  document.body.classList.toggle("m", narrow);
+  if (narrow) { fit.style.transform = fit.style.height = fit.style.width = ""; return; }
   const k = Math.min(1, (document.documentElement.clientWidth - 16) / rep.offsetWidth);
   fit.style.transform = k < 1 ? `scale(${k})` : "";
   fit.style.height = k < 1 ? rep.offsetHeight * k + "px" : "";
@@ -256,14 +295,22 @@ function buildPerson(inp) {
     <p class="tiny" style="margin-top:8px">${Y.sym}</p>
     <p contenteditable="true">${Y.lead[k]}${mix}</p>
     <p contenteditable="true">${bridge}</p>
+    <p style="margin:10px 0 4px;font-weight:800;color:#0B3D91">📍 내 사주에서 보이는 근거</p>
+    <table class="mt">
+      ${r.cols.filter((c) => !c.empty).reverse().map((c) => `<tr><th>${c.label} · ${c.ganYang ? "양" : "음"}</th><td contenteditable="true">${Y.palace[c.key][c.ganYang ? "yang" : "yin"]}</td></tr>`).join("")}
+    </table>
     <table class="mt" style="margin-top:6px">
       <tr><th>🌟 강점으로 쓰일 때</th><td contenteditable="true">${Y.good[k]}</td></tr>
       <tr><th>⚠️ 단점이 될 때</th><td contenteditable="true">${Y.bad[k]}</td></tr>
       <tr><th>🔄 적은 기운 빌려 쓰기</th><td contenteditable="true">${Y.borrow[k]}</td></tr>
     </table>
-    <table class="mt" style="margin-top:10px">
+    <div class="sx"><table class="mt" style="margin-top:10px">
       <tr><th>항목</th><th>음적 성향 · 장점</th><th>음 · 단점</th><th>양적 성향 · 장점</th><th>양 · 단점</th></tr>
       ${Y.table.map((t) => `<tr><td><b>${t[0]}</b></td><td>${t[1]}</td><td>${t[2]}</td><td>${t[3]}</td><td>${t[4]}</td></tr>`).join("")}
+    </table></div>
+    <p style="margin:12px 0 4px;font-weight:800;color:#0B3D91">🧭 이 체계로 본 성격과 기질</p>
+    <table class="mt">
+      ${Y.traits[k].map((t) => `<tr><th>${t[0]}</th><td contenteditable="true">${t[1]}</td></tr>`).join("")}
     </table>
     <p class="tiny" style="margin-top:8px">${Y.note}</p>
   </div>`;
@@ -516,6 +563,7 @@ function buildPerson(inp) {
   <div class="sec"><h2><span class="n">${N()}</span>일간 분석 <small>(타고난 나)</small></h2>
     <div class="chips">${il.key.map((k) => `<span class="chip">#${k}</span>`).join("")}</div>
     <p contenteditable="true">${il.text}</p>
+    ${il.more ? `<p contenteditable="true">${il.more}</p>` : ""}
     <p contenteditable="true">${T.strength[r.strength.verdict]}</p>
   </div>
 
@@ -532,6 +580,7 @@ function buildPerson(inp) {
     <p class="tiny" style="margin:0 0 4px">순한 기운 = 편하게 쓰이는 힘 · 센 기운 = 잘 다루면 큰 힘이 되는 기운</p>
     ${sipRows}
     <p contenteditable="true" style="margin-top:8px">${topG.n ? `<b>${topG.g}</b>이 가장 강해요. ${topG.much}` : ""}</p>
+    ${groups.filter((g) => !g.n && g.zero).map((g) => `<p contenteditable="true" style="margin-top:6px">${g.zero}</p>`).join("")}
   </div>
 
   <div class="sec"><h2><span class="n">${N()}</span>살(煞) 분석 <small>(강하게 작용하는 기운)</small></h2>${ssCards(sal, true)}
@@ -541,13 +590,13 @@ function buildPerson(inp) {
     <p class="tiny" style="margin-top:6px">합 = 서로 끌어당겨 힘을 모아요 · 충 = 부딪혀 변화가 생겨요 · 형 = 서로 긁혀 신경 쓸 일이 생겨요</p></div>
 
   <div class="sec"><h2><span class="n">${N()}</span>대운 흐름 <small>(10년마다 바뀌는 큰 운 · ${r.daeun.forward ? "순행" : "역행"})</small></h2>
-    ${line}${duTable}
+    <div class="sx"><div style="min-width:560px">${line}${duTable}</div></div>
     <p contenteditable="true" style="margin-top:8px">${duText}</p>
     <p class="tiny">그래프는 도움 되는 오행(${[...fav].join("·")})이 들어오는 정도를 나타낸 참고 흐름이에요. 노란 점이 지금 대운이에요.</p>
   </div>
 
   <div class="sec"><h2><span class="n">${N()}</span>${TY}년 월별 운세 <small>(${se.text}년 · 절기 기준으로 달이 바뀌어요 · 1월은 아직 ${S.yearPillar(TY - 1).text}년 기운)</small></h2>
-    ${monthTable}
+    <div class="sx">${monthTable}</div>
     <p contenteditable="true" style="margin-top:8px">${bestM.length ? `힘을 실어 볼 달은 <b>${bestM.join(", ")}</b>이에요. ` : ""}${cautionM.length ? `<b>${cautionM.join(", ")}</b>은 무리하지 말고 쉬어 가는 달로 잡아 두세요.` : "크게 흔들리는 달 없이 고른 한 해예요."}</p>
     <p class="tiny">◎ 좋음 · ○ 보통 · △ 조심 — 도움 되는 오행(${[...fav].join("·")})이 들어오는지와 배우자 자리(일지)와의 합·충을 함께 본 참고 표시예요.</p>
   </div>
@@ -727,12 +776,18 @@ function showOverlay(html) {
   ov.querySelector("button").onclick = () => ov.remove();
   document.body.appendChild(ov);
 }
+// 저장할 때는 휴대폰 모양을 잠깐 끄고 원래 720px 모양으로 그려요 (저장되는 파일 모양은 예전과 같아요)
+async function asDesk(fn) {
+  document.body.classList.add("saving"); fitToScreen();
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  try { return await fn(); } finally { document.body.classList.remove("saving"); fitToScreen(); }
+}
 const baseName = () => (window.__fileName || "운명노트_사주보고서.png").replace(/\.png$/, "");
 async function savePng() {
   if (IN_APP) return inAppGuide();
   const b = document.getElementById("saveBtn"); b.textContent = "만드는 중…";
   try {
-    const { cv } = await toCanvas(1.5);
+    const { cv } = await asDesk(() => toCanvas(1.5));
     const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
     const name = baseName() + ".png", url = URL.createObjectURL(blob);
     if (IN_APP || MOBILE) {
@@ -783,7 +838,7 @@ async function savePdf() {
   if (IN_APP) return inAppGuide();
   const b = document.getElementById("pdfBtn"); b.textContent = "만드는 중…";
   try {
-    const { blob } = await toPdf();
+    const { blob } = await asDesk(() => toPdf());
     const name = baseName() + ".pdf";
     if (MOBILE || IN_APP) { mobileSaveSheet(blob, name); b.textContent = "📄 PDF로 받기"; return; }
     download(blob, name);
