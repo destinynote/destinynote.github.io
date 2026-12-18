@@ -242,6 +242,8 @@ function fitToScreen() {
   fit.style.width = k < 1 ? rep.offsetWidth * k + "px" : "";
 }
 
+// 마지막 글자에 받침이 있는지 (조사 이에요/예요, 을/를 고르기)
+function hasJong(w) { const t = String(w).trim(), c = t.charCodeAt(t.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; }
 // 한 사람 분량의 보고서 조각을 만들어요
 function buildPerson(inp) {
   const r = S.calculate(inp, window.LUNAR);
@@ -405,7 +407,7 @@ function buildPerson(inp) {
     ["💞", "인간관계·연애", `${T.love[lvl(spouseN)]}${charm ? " 도화·홍염의 매력이 있어 이성에게 인기가 많은 편이에요." : ""}`],
     ["🩺", "컨디션 관리", `${healthTxt} 규칙적인 식사와 잠, 가벼운 운동을 꾸준히 이어 가 보세요. 오행과 몸을 잇는 해석은 전통 명리의 참고일 뿐 의학이 아니에요. 몸이 불편하시면 의료 전문가와 상의해 주세요.`],
     ["📅", `${se.year}년 운세`, `${se.year}년은 <b>${se.text}년</b>이에요. 한마디로 '${T.yearKey[se.ganSip]}'라고 할 수 있어요.${nowD ? ` 지금 <b>${nowD.text} 대운</b>(${nowD.age}세~)은 ${T.daeunKey[nowD.ganSip]}라, 올해 흐름과 함께 보면 좋아요.` : ""}`],
-    ["🍀", "생활 속 실천", `도움 되는 기운은 <b>${yong}(${EL_HANJA[yong]})</b>이에요. ${lk.color} 옷이나 소품을 가까이 하고, ${lk.dir}이 트인 자리에서 일하거나 쉬면 좋아요. ${lk.item}을 곁에 두는 것도 방법이에요.`],
+    ["🍀", "생활 속 실천", `도움 되는 기운은 <b>${yong}(${EL_HANJA[yong]})</b>${hasJong(yong) ? "이에요" : "예요"}. ${lk.color} 옷이나 소품을 가까이 하고, ${lk.dir}이 트인 자리에서 일하거나 쉬면 좋아요. ${lk.item}${hasJong(lk.item) ? "을" : "를"} 곁에 두는 것도 방법이에요.`],
   ];
   // 한 줄 조언: 일간(타고난 나) + 도움 되는 오행으로 사람마다 다르게
   const ONE_A = ["큰 나무처럼 곧게 뿌리내리고", "풀꽃처럼 유연하게 어울리고", "태양처럼 밝게 나를 드러내고", "촛불처럼 은은하게 곁을 비추고", "큰 산처럼 묵직하게 중심을 지키고",
